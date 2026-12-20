@@ -1,0 +1,34 @@
+{
+  "name": "bms-ordinal",
+  "version": "0.2.0",
+  "description": "Ordinal arithmetic and fundamental sequences for ordinary BM4 matrices",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Hydrogenated233/bms-ordinal.git"
+  },
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+      "require": { "types": "./dist/index.d.cts", "default": "./dist/index.cjs" }
+    }
+  },
+  "files": ["dist", "src"],
+  "scripts": {
+    "build": "tsc && node scripts/build.mjs",
+    "pretest": "npm run build",
+    "test": "node --test test/*.test.mjs",
+    "preverify": "npm run build",
+    "verify": "node scripts/verify.mjs",
+    "preverify:ocf": "npm run build",
+    "verify:ocf": "node scripts/verify-ocf.mjs",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.7",
+    "typescript": "5.9.3"
+  }
+}

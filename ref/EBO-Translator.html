@@ -1,0 +1,1633 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>序数记号互译器 · Ordinal</title>
+<style>
+:root{
+ --bg:#f6f7fb;--surface:#fff;--ink:#191c31;--muted:#646a82;--line:#e1e4ef;--sep:#eceef5;
+ --accent:#5445cc;--deep:#4634bf;--wash:#f1f0ff;--panel:#f8f9fc;--editor:#fbfbfe;--ok:#16755c;--ok-bg:#e9f7f1;
+ --warn:#975113;--warn-bg:#fff6e7;--err:#be3742;--err-bg:#fff2f3;--btn:#fff;--grid:#c3c0fc;--path:#7867d9;
+ --shadow:0 2px 3px #23265003,0 8px 24px #30376304;--math:"Cambria Math","STIX Two Math","Times New Roman","DejaVu Serif",serif;
+ --sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+ color-scheme:light
+}
+:root[data-theme=dark]{
+ --bg:#141520;--surface:#1e202e;--ink:#f0effc;--muted:#adb2ca;--line:#36394f;--sep:#2e3146;--accent:#b1a6ff;--deep:#7763e6;
+ --wash:#312c53;--panel:#24273a;--editor:#191b2b;--ok:#72dbb5;--ok-bg:#143f37;--warn:#f5b779;--warn-bg:#412e21;
+ --err:#ff9fa7;--err-bg:#401f2b;--grid:#544c98;--path:#a89aff;--shadow:none;color-scheme:dark
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+button,select,textarea{font:inherit;color:inherit}button,select{cursor:pointer}button{background:none;border:0;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0;border-radius:8px;font-weight:500;transition:background .15s,color .15s,box-shadow .15s}
+button:disabled{opacity:.43;cursor:default}
+button:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #8470ea70;outline-offset:3px}
+a{color:var(--accent);text-underline-offset:3px}
+h1,h2,h3,p{margin:0}svg{display:block;flex-shrink:0}
+button svg,.ic{width:17px;height:17px;stroke:currentColor;stroke-width:1.75;fill:none;stroke-linecap:round;stroke-linejoin:round}
+sup,sub{font-size:.75em;line-height:0;position:relative;vertical-align:baseline}sup{top:-.55em}sub{bottom:-.34em}sub sub,sup sup{font-size:.91em}
+button:hover:not(:disabled){background:var(--wash);color:var(--accent)}
+.container{width:min(1160px,calc(100% - 96px));margin:auto}
+header{background:var(--surface);border-bottom:1px solid var(--line)}
+.bar{height:66px;display:flex;align-items:center;justify-content:space-between}
+.brand,.nav,.inline,.rhead,.shead,.bar-tools,.actionset,.lhead,.rlabel,.editor-label,.quick-head,.out-actions,.view-select,.win-head,.guide-row,.chipline{display:flex;align-items:center}
+.brand{gap:10px;letter-spacing:-.55px;font:650 21px/1.2 Arial,sans-serif}
+.logo{width:35px;height:35px;color:var(--accent)}
+.vline{display:block;background:var(--line);width:1px;height:19px;margin:0 7px}
+.scope{font:italic 17px/1.2 var(--math);color:var(--muted);letter-spacing:0}
+.scope span{font:600 13px var(--sans);letter-spacing:.7px}
+.nav{gap:9px}.nav button{height:36px;color:var(--muted);padding:0 10px;font-size:13px}
+.nav .square,.square{width:34px;height:34px;padding:0;color:var(--muted);flex:0 0 auto}
+.hero{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:center;min-height:141px;padding:26px 0 28px}
+.hero h1{font-size:31px;font-weight:700;line-height:1.38;letter-spacing:-.8px}
+.hero p{margin-top:8px;color:var(--muted);font-size:14px;line-height:1.65}
+.art{position:absolute;z-index:-1;right:0;top:0;height:100%;width:min(51%,540px);pointer-events:none;overflow:hidden;
+ background-image:radial-gradient(circle at center,var(--grid) .78px,transparent 1px);background-size:16px 16px;
+ mask-image:linear-gradient(90deg,transparent,#000 32%,#000 88%,transparent)}
+#orbit{width:100%;height:100%;color:var(--path)}
+.workspace{display:grid;grid-template-columns:365px minmax(0,1fr);gap:22px;align-items:start}
+.card{background:var(--surface);box-shadow:var(--shadow);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.left{display:flex;flex-direction:column;gap:16px;min-width:0;position:sticky;top:18px}
+.form{padding:22px}.lhead,.rhead,.shead,.editor-label,.win-head,.quick-head{justify-content:space-between}
+h2{font-size:17px;letter-spacing:-.25px;font-weight:650;line-height:1.5}h3{font-size:15px}
+.label{font-size:13px;color:var(--muted);font-weight:500}
+.select-wrap{margin-top:17px;position:relative}
+#which{display:block;appearance:none;-webkit-appearance:none;width:100%;height:45px;padding:0 40px 0 13px;background:var(--surface);font-size:15px;font-weight:600;line-height:1.3;border-radius:9px;border:1px solid var(--line)}
+#which:hover{border-color:var(--accent)}.select-wrap svg{position:absolute;right:14px;top:14px;pointer-events:none;color:var(--muted)}
+.linkbtn{font-size:12px;color:var(--accent);padding:4px 7px;margin-right:-6px}
+.linkbtn svg{width:15px;height:15px}
+.editor-label{margin:17px 0 8px}.subtle{color:var(--muted)}
+.inputwrap{border:1px solid var(--line);border-radius:11px;background:var(--editor);overflow:hidden}
+.inputwrap:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--wash)}
+textarea{display:block;resize:vertical;background:none;padding:14px 14px 6px;height:111px;min-height:86px;max-height:360px;width:100%;border:0;outline:none!important;font:21px/1.55 var(--math);font-variant-numeric:tabular-nums}
+textarea::placeholder{font-size:15px;color:var(--muted);font-family:var(--sans);opacity:.7}
+#keys{display:flex;flex-wrap:wrap;gap:5px;padding:8px 10px 11px}
+#keys button{border:1px solid var(--line);border-radius:6px;background:var(--surface);height:29px;min-width:24px;flex:1 0 auto;font:16px/1 var(--math);color:var(--ink);box-shadow:0 1px 1px #34346405}
+#keys button:hover{color:var(--accent);border-color:var(--accent);background:var(--wash)}
+#hint{font-size:12px;color:var(--muted);line-height:1.75;min-height:42px;margin:10px 0 16px;overflow-wrap:anywhere}
+#go{width:100%;border:1px solid #5443cf;height:46px;border-radius:10px;background:#5646d1;color:#fff;box-shadow:0 3px 7px #4935ab1c;font-size:15px;font-weight:600;gap:11px}
+#go:hover{background:#4433bc;color:white;box-shadow:0 4px 11px #4935ab35}
+#go svg{width:19px;height:19px;stroke-width:2}
+#go.busy{background:var(--warn-bg);color:var(--warn);border-color:currentColor}
+.quick{padding:19px 22px 20px}.quick-head{margin-bottom:14px}
+.quick-head span{font-size:12px;color:var(--muted)}
+#cases{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#cases button{height:36px;background:var(--panel);border:1px solid var(--sep);color:var(--ink);font:17px/1.1 var(--math);border-radius:8px}
+#cases button:nth-last-child(-n+3){font:550 13px/1 var(--sans)}
+#cases button:last-child{font:15px var(--math)}
+#cases button.chosen,#cases button:hover{border-color:#9080ef7a;background:var(--wash);color:var(--accent)}
+.note{font-size:12px;color:var(--muted);line-height:1.75;padding:0 5px;display:flex;align-items:flex-start;gap:8px}
+.note svg{margin-top:3px;width:15px;height:15px}
+.rhead{min-height:67px;padding:15px 22px;gap:8px;border-bottom:1px solid var(--sep);flex-wrap:wrap}
+.rlabel{gap:12px;min-width:0}
+#stat{font-size:12px;color:var(--ok);background:var(--ok-bg);padding:4px 9px;border-radius:7px;white-space:nowrap;font-weight:500;gap:5px}
+#stat svg{height:15px;width:15px}#stat.dim{background:var(--panel);color:var(--muted)}
+.out-actions{gap:7px}.shortbtn{height:34px;border:1px solid var(--line);border-radius:8px;padding:0 11px;font-size:13px;font-weight:500;color:var(--ink)}
+.shortbtn svg{width:15px;height:15px}
+.shead{padding:12px 22px;gap:8px;border-bottom:1px solid var(--line)}
+.tabbar{display:flex;gap:4px;align-items:center}
+.tabbar button{background:transparent;padding:6px 12px;color:var(--muted);font-size:13px;gap:6px}
+.tabbar button.on{background:var(--wash);color:var(--accent);font-weight:600}
+.tabbar small{font-size:11px;font-variant-numeric:tabular-nums}
+.view-select{font-size:12px;gap:0;padding:3px;background:var(--panel);border:1px solid var(--sep);border-radius:9px}
+.view-select button{padding:3px 10px;border-radius:6px;color:var(--muted)}
+.view-select button.on{box-shadow:0 1px 3px #13173120;background:var(--surface);color:var(--ink)}
+.item{display:grid;grid-template-columns:148px minmax(0,1fr) auto;gap:16px;align-items:center;min-height:61px;padding:12px 18px 12px 23px;position:relative;border-bottom:1px solid var(--sep)}
+.item:last-child{border:0}.item:hover{background:var(--panel)}
+.item.source{background:color-mix(in srgb,var(--wash) 46%,var(--surface))}.source:before{content:"";height:53%;width:3px;border-radius:0 4px 4px 0;position:absolute;left:0;background:var(--accent)}
+.sys{display:flex;align-items:center;flex-wrap:wrap;gap:7px;font:600 14px/1.35 var(--sans);letter-spacing:-.12px}
+.sys .tag{font-size:10.5px;padding:2px 5px;background:var(--wash);border-radius:4px;color:var(--accent);letter-spacing:0;font-weight:500;border:1px solid #8371cc21}
+.expr{font:19px/1.75 var(--math);overflow-wrap:anywhere;white-space:pre-wrap;min-width:0;max-height:184px;overflow-y:auto;font-variant-numeric:lining-nums tabular-nums;user-select:all;letter-spacing:.1px;padding:1px 0}
+.expr.raw,.expr.seq{font:14px/1.7 "SFMono-Regular",Consolas,"Liberation Mono",monospace;letter-spacing:.05px}
+.expr.seq:not(.raw){font-size:15px}.expr.hdr{font-size:18px}
+.expr.long{font-size:14px;line-height:1.95}
+.toolset{display:flex;gap:4px;align-items:center}.toolset .square{color:var(--muted);width:32px;height:32px}.toolset .square:hover{color:var(--accent)}
+.toolset .square svg{width:16px;height:16px}
+.item.limit .sys,.item.limit .expr,.item.warn .expr{color:var(--muted)}
+.item.limit .expr,.item.warn .expr{font:13px/1.7 var(--sans);user-select:text}
+.item.warn .expr,.item.warn svg{color:var(--warn)}
+.tfoot{border-top:1px solid var(--sep);display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);padding:13px 22px;background:var(--editor)}
+.tfoot svg{height:15px;width:15px}
+.error{color:var(--err);padding:11px 12px;border-radius:9px;font-size:13px;background:var(--err-bg);margin:0 0 15px}
+.empty{text-align:center;padding:72px 25px;min-height:310px;color:var(--muted)}
+.empty>svg{margin:0 auto 19px;width:40px;height:40px;stroke-width:1.2;color:var(--accent)}
+.empty b{font-size:17px;color:var(--ink);display:block;margin-bottom:9px}
+footer{color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:12px;padding:24px 0 40px;font-size:12px}
+footer button{padding:4px 7px}
+dialog{padding:0;overflow:hidden;color:var(--ink);background:var(--surface);border-radius:17px;border:1px solid var(--line);box-shadow:0 20px 75px #1015322e;width:min(620px,calc(100vw - 30px));max-height:86dvh}
+dialog::backdrop{background:#11142c5c;backdrop-filter:blur(3px)}
+.win-head{border-bottom:1px solid var(--sep);padding:15px 19px 15px 24px}
+#inner{max-height:calc(86dvh - 67px);overflow:auto;padding:21px 24px 28px;color:var(--muted);line-height:1.85}
+#inner h3{color:var(--ink);margin:20px 0 7px}
+#inner h3:first-child{margin-top:0}
+#inner p+p{margin-top:9px}
+#inner code{background:var(--panel);color:var(--ink);padding:2px 5px;font:14px/1.5 Consolas,monospace;border-radius:5px;word-break:break-all}
+#inner table{width:100%;border-collapse:collapse;font-size:13px}
+#inner td,#inner th{text-align:left;padding:9px 6px;vertical-align:top;border-bottom:1px solid var(--sep);font-weight:400}
+#inner th{font-weight:600;color:var(--ink)}
+#inner td:first-child{color:var(--ink);font-weight:600;white-space:nowrap}
+#inner .guide-row,#inner .history{width:100%;justify-content:space-between;gap:16px;padding:10px 7px;text-align:left;border-bottom:1px solid var(--sep);border-radius:0;overflow-wrap:anywhere;display:flex}
+#inner .history span{flex:1;min-width:0;color:var(--ink);font:15px/1.6 var(--math);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#inner .history b{min-width:82px;font-size:13px}
+#inner .guide-row b{color:var(--ink)}#inner .guide-row code{margin-left:auto}
+#inner .shortbtn{margin-top:16px}
+#inner .tip{padding:12px 14px;border-radius:10px;background:var(--panel);margin-top:12px;font-size:13px}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);max-width:90vw;z-index:100;border-radius:11px;color:#fff;background:#22243e;padding:10px 18px;font-size:13px;box-shadow:0 4px 19px #12121b26;text-align:center}
+[hidden]{display:none!important}
+@media(min-width:1400px){.workspace{grid-template-columns:390px minmax(0,1fr)}.hero{min-height:158px}.item{min-height:65px}}
+@media(max-width:1120px){.container{width:calc(100% - 54px)}.workspace{grid-template-columns:325px minmax(0,1fr);gap:16px}.item{grid-template-columns:118px minmax(0,1fr) auto;gap:12px}.form,.quick{padding:19px}.shead,.rhead,.tfoot{padding-left:18px;padding-right:18px}.hero h1{font-size:29px}.hero p{font-size:13px}}
+@media(max-width:900px){.container{width:calc(100% - 36px)}.workspace{grid-template-columns:290px minmax(0,1fr);gap:14px}.item{grid-template-columns:1fr auto;gap:2px 8px;padding:13px 12px 13px 17px}.item .expr{grid-row:2;grid-column:1}.toolset{grid-row:1/3;grid-column:2}.item .sys{font-size:13px}.out-actions .long-label{display:none}.out-actions .shortbtn{width:34px;padding:0}.art{width:43%}.form,.quick{padding:16px}.tabbar button{padding:5px 7px}.rlabel{gap:6px}.shead,.rhead{padding:12px 14px}.expr{font-size:17px}.hero{min-height:126px}.hero p{max-width:64%}.nav{gap:2px}.view-select button{padding:3px 7px}}
+@media(max-width:710px){
+ .bar{height:56px}.container{width:calc(100% - 30px)}.brand{font-size:19px;gap:7px}.logo{width:30px;height:30px}.scope{font-size:15px}.scope span{font-size:12px}.nav button{width:34px;padding:0}.nav button span,.nav .vline{display:none}.nav svg{width:18px;height:18px}.hero{min-height:104px;padding:20px 0}.hero h1{font-size:24px}.hero p{font-size:12px;margin-top:5px;max-width:79%;line-height:1.6}.art{width:41%;height:80px;right:-12px;opacity:.7;mask-image:linear-gradient(90deg,transparent,#000 45%,#000 90%,transparent)}
+ .workspace{display:block}.left{position:static;gap:11px}.form{padding:17px}.left .note{display:none}.card{border-radius:14px}
+ .select-wrap{margin-top:12px}#which{height:42px;font-size:15px}.select-wrap svg{top:12px}.editor-label{margin:12px 0 5px}textarea{height:75px;min-height:69px;font-size:20px;padding:10px 12px}#keys{padding:5px 8px 9px;gap:5px}#keys button{height:32px}
+ #hint{min-height:0;margin:8px 0 12px}#go{height:44px}.quick{padding:13px 16px}.quick-head{margin-bottom:10px}.quick-head h3{font-size:14px}#cases{gap:6px}#cases button{height:32px}
+ .results{margin-top:14px}.rhead{min-height:56px}.rhead h2,h2{font-size:16px}.item{padding:12px 10px 12px 16px;min-height:69px;gap:4px}.item .sys{font-size:13px}
+ .shead{padding:9px 11px}.tabbar{gap:1px}.view-select{font-size:12px}.tabbar button{font-size:12px;gap:4px}.tabbar small{font-size:10px}.tfoot{padding:11px 14px;font-size:11px}.toolset{gap:1px}.toolset .square{height:36px;width:34px}
+ .toolset .square svg{width:17px;height:17px}.note{font-size:11px}.expr.raw{font-size:13px}footer{flex-wrap:wrap;justify-content:center;padding:18px 0 28px}#stat{font-size:11px;padding:4px 6px}
+ #inner{font-size:13px;padding:16px}#inner code{font-size:12px}.win-head{padding:11px 13px 11px 16px}
+}
+@media(max-width:385px){.tabbar small{display:none}.expr.seq:not(.raw){font-size:14px}.hero p{max-width:85%}.shead{padding-left:8px}.scope{display:none}.brand .vline{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+.form,.results{scroll-margin-top:14px}
+.unsup{width:32px;text-align:center;display:flex;justify-content:center;color:var(--muted);opacity:.7}
+.unsup svg{width:15px;height:15px}
+#stat.review,.important{background:var(--warn-bg);color:var(--warn)}
+.important{width:100%;padding:12px 18px;text-align:left;border-radius:0;font-size:13px;justify-content:flex-start}
+#inner section{margin-top:20px;padding-top:16px;border-top:1px solid var(--sep)}
+#inner section code{overflow-wrap:anywhere}
+#inner section p{font-size:13px}
+#inner .guide-row code{white-space:normal}
+#inner .guide-row{gap:7px}
+#inner .guide-row b{white-space:nowrap}
+#inner #manual{min-height:140px;background:var(--panel);font-size:14px}
+.error{overflow-wrap:anywhere}
+.item.warn .expr{white-space:normal}
+@media(max-width:360px){#cases button{font-size:15px}.tabbar button{padding:4px 5px}.shead{gap:2px}.view-select button{padding:3px 5px}.rhead{padding-left:10px;padding-right:10px}.rlabel{gap:4px}.out-actions{gap:3px}}
+#idName{font:17px/1.4 var(--math);color:var(--accent);border-left:1px solid var(--line);padding-left:12px}
+#idName:empty{display:none}
+.expr sub,.expr sup{padding-right:.02em}
+.expr:has(sub sub sub),.expr:has(sup sup sup){padding-block:6px;line-height:2.1}
+@media(max-width:990px){#idName{display:none}}
+@media(max-width:710px){.hero p{max-width:100%;font-size:12px}.art{top:-5px;height:76px}.hero{min-height:100px}.hero h1{margin-bottom:2px}}
+
+</style>
+</head>
+<body>
+<header><div class="container bar">
+<div class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="11" fill="currentColor"/><g transform="translate(20 20) rotate(-36)" stroke="#fff" fill="none" stroke-width="1.6"><ellipse rx="15" ry="6.6"/><ellipse rx="15" ry="6.6" transform="rotate(60)"/><ellipse rx="15" ry="6.6" transform="rotate(120)"/></g><circle cx="20" cy="20" r="2.2" fill="#fff"/></svg>Ordinal<span class="vline"></span><span class="scope">α &lt; <span>EBO</span></span></div>
+<nav class="nav"><button id="history" title="历史记录" aria-label="历史记录"><i data-i="history"></i><span>历史记录</span></button><button id="help" title="使用说明" aria-label="使用说明"><i data-i="book"></i><span>使用说明</span></button><span class="vline"></span><button class="square" id="theme" title="切换深浅主题" aria-label="切换深浅主题"><i data-i="moon"></i></button></nav>
+</div></header>
+<main class="container">
+<section class="hero">
+<h1>序数记号互译器</h1>
+<p>13 种记号双向互译，逐项检查标准式与回译结果。</p>
+<div class="art" aria-hidden="true"><svg viewBox="0 0 540 150" id="orbit"></svg></div>
+</section>
+<div class="workspace">
+<aside class="left">
+<section class="card form">
+<div class="lhead"><h2><label for="which">输入体系</label></h2><button id="syntax" class="linkbtn"><i data-i="info"></i>输入规则</button></div>
+<div class="select-wrap"><select id="which" aria-label="选择输入体系"></select><i data-i="down"></i></div>
+<div class="editor-label"><label class="label" for="input">表达式</label><button class="linkbtn subtle" id="clear" type="button">清空</button></div>
+<div class="inputwrap"><textarea id="input" aria-describedby="hint" autocorrect="off" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="100000">ψ(Ω^2)</textarea><div id="keys" aria-label="快捷符号"></div></div>
+<p id="hint"></p>
+<p id="error" class="error" role="alert" hidden></p>
+<button id="go" title="开始互译（Ctrl + Enter）"><i data-i="swap"></i>开始互译</button>
+</section>
+<section class="card quick">
+<div class="quick-head"><h3>常用序数</h3><span>点击载入并转换</span></div>
+<div id="cases"></div>
+</section>
+<p class="note"><i data-i="shield"></i><span>所有计算均在本机完成。历史记录仅在当前页面保留。</span></p>
+</aside>
+<section class="card results" id="result">
+<div class="rhead">
+<div class="rlabel"><h2>互译结果</h2><span id="idName"></span><button id="stat" class="dim" aria-live="polite">等待输入</button></div>
+<div class="out-actions">
+<button id="copyall" class="shortbtn" aria-label="复制全部可用结果" title="复制全部可用结果"><i data-i="copy"></i><span class="long-label">复制全部</span></button>
+<button class="square shortbtn" id="download" title="导出文本" aria-label="导出文本"><i data-i="save"></i></button>
+</div></div>
+<div class="shead">
+<div class="tabbar" aria-label="筛选结果"><button class="on" data-filter="all">全部 <small>12</small></button><button data-filter="func">函数式 <small>5</small></button><button data-filter="seq">序列 <small>7</small></button></div>
+<div class="view-select" aria-label="结果格式"><button data-view="math" class="on">排版</button><button data-view="raw">原文</button></div>
+</div>
+<div id="rows"></div>
+<div class="tfoot"><i data-i="use"></i><span>将结果用作输入，或复制可直接粘贴的原文。</span></div>
+</section>
+</div>
+<footer><span>Ordinal &nbsp;·&nbsp; 适用范围为 0 ≤ α &lt; EBO</span><button id="about">版本、范围与自检 <i data-i="right"></i></button></footer>
+</main>
+<dialog id="dialog" aria-labelledby="heading"><div class="win-head"><h2 id="heading"></h2><button class="square" id="close" aria-label="关闭"><i data-i="close"></i></button></div><div id="inner"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script id="engine">
+// Finite ordered forests. A B-node is [subscript, argument]. 0 is [].
+"use strict";
+const Z=[], B=(v=Z,x=Z)=>[[v,x]], O=B(), W=B(Z,O), U=B(O), E=B(Z,U), BH=B(Z,B([...O,...O])), BO=B(Z,B(W)), G0=B(Z,B(O,B(O,U))), PHIW=B(Z,B(O,B(O,O)));
+let ticks=0, bound=18000000;
+function step(n=1){if((ticks+=n)>bound)throw Error("超过单项运算预算，未给出未经核验的结果。")}
+function need(c,m="表达式不符合所选体系的标准式规则。"){if(!c)throw Error(m)}
+const last=x=>x[x.length-1],is0=x=>!x.length;
+function cmp(x,y){
+ if(x===y)return 0;
+ if(typeof x==="number")return x-y;
+ step(); for(let i=0;i<Math.min(x.length,y.length);i++){let d=cmp(x[i],y[i]);if(d)return d}
+ return x.length-y.length
+}
+const eq=(x,y)=>cmp(x,y)===0, lt=(x,y)=>cmp(x,y)<0, one=x=>eq(x,O), finite=x=>!x.length||eq(x[0],O[0]), scc=x=>x.length&&eq(last(x),O[0]), next=x=>x.concat(O);
+function nat(n){need(Number.isSafeInteger(n)&&n>=0&&n<=12000,"自然数超出展开上限 12000。");step(n);return Array(n).fill(O[0])}
+function plus(x,y){if(!y.length)return x;let i=x.length;while(i&&lt(x[i-1],y[0]))i--;step(i+y.length);return x.slice(0,i).concat(y)}
+function sub(x,y){let i=0;while(i<x.length&&i<y.length&&eq(x[i],y[i]))i++;need(i===y.length||i<x.length&&lt(y[i],x[i]),"左减法没有定义。");return x.slice(i)}
+function part(x,p){let i=0;while(i<x.length&&p(x[i]))i++;return [x.slice(0,i),x.slice(i)]}
+const hi=(x,v)=>part(x,p=>lt(v,p[0])), drop1=x=>finite(x)?x.slice(1):x;
+function logp([v,y]){let [h,q]=hi(y,v);return !v.length&&!h.length?q:plus(B(v,h),q)}
+function powW(x){if(lt(x,E))return B(Z,x);
+ let [v,y]=x[0], h=hi(y,v)[0];return B(v,h.concat(sub(x,B(v,h))))}
+function mul(x,y){if(!x.length||!y.length)return Z;
+ let a=logp(x[0]),out=[];for(let p of y){if(eq(p,O[0]))out=plus(out,x);else out.push(powW(plus(a,logp(p)))[0]);need(out.length<=16000,"乘法展开过长。")}return out}
+function power(x,y){if(!y.length)return O;if(!x.length||one(x))return x;
+ if(x.length===1)return powW(mul(logp(x[0]),y));
+ let [lim,f]=part(y,p=>!eq(p,O[0])),q=O;
+ if(lim.length){
+   if(finite(x)){let div=lim.map(p=>powW(drop1(logp(p)))[0]);q=powW(div)}
+   else q=powW(mul(logp(x[0]),lim))
+ }
+ for(let i=0;i<f.length;i++)q=mul(q,x);return q}
+// Embedded lower labels shield their descendants from the closure test.
+function closed(x,v,lim){
+ for(const [u,y] of x){step();if(!lt(u,v)&&(!lt(y,lim)||!closed(u,v,lim)||!closed(y,v,lim)))return false}
+ return true
+}
+function stdB(x,seen=new Set()){
+ if(seen.has(x))return true;seen.add(x);
+ for(let i=0;i<x.length;i++){step();let [v,y]=x[i];if(i&&lt(x[i-1],x[i])||!stdB(v,seen)||!stdB(y,seen)||!closed(y,v,y))return false}
+ return true
+}
+function validB(x){need(!x.length||!x[0][0].length,"顶层必须是可数项，Ω 及更高基数只可在式内出现。");need(stdB(x),"未通过 BOCF 标准式检查。请核对加数顺序和 ψ 的闭包条件。");return x}
+// Contract artificial layers, retaining all lower-order summands.
+function contract(v,x){
+ let out=[];
+ for(const p of x){let [u,y]=p;step();
+   if(!lt(u,v)&&lt(out,y)){
+     const [h,q]=hi(y,u);
+     if(h.length&&lt(out,h)){out=h.slice();if(!q.length)continue}
+   }
+   out=plus(out,[p])
+ }
+ return B(v,out)
+}
+function collapse(x){let a=[];for(let [v,y] of x)a=plus(a,contract(v,collapse(y)));return a}
+function expandLayers(x,top=0){
+ let a=0;while(a<x.length&&lt(nat(top),x[a][0]))a++;
+ if(a){need(top>0&&top<520,"超出有限层展开范围。");
+ let h=x.slice(0,a), r=x.slice(a);
+ if(!r.length||!eq(r[0][0],nat(top))||!lt(h,r[0][1]))x=B(nat(top),h).concat(r);
+ else {need(lt(h,r[0][1]));x=r}}
+ return x.map(([v,y])=>{need(finite(v),"出现非有限下标。");return [v,expandLayers(y,v.length+1)]})
+}
+function groups(s,start=0,end=s.length,visit){let i=start;while(i<end){let j=i+1;while(j<end&&s[j]>s[i]){step();j++}visit(i,j);i=j}}
+function deltaRead(s,l=0,r=s.length,k=0){
+ let t=[];groups(s,l,r,(i,j)=>{need(s[i]>k);t.push([nat(s[i]-k-1),deltaRead(s,i+1,j,s[i])])});return t
+}
+function deltaWrite(x,k=0,out=[]){for(let [v,y] of x){need(finite(v),"下标超出有限层。");let h=k+v.length+1;out.push(h);deltaWrite(y,h,out)}return out}
+// LPrSS canonical encoding. An initial epsilon base can be absorbed by the remaining exponent.
+function lpRead(s){
+ function read(l,r,k,arg){
+  let out=[];
+  groups(s,l,r,(i,j)=>{let h=s[i]-k;need(h>=2);
+    if(h===2)out.push([Z,read(i+1,j,k+1,false)[0]]);
+    else out.push([O,Array(h-3).fill(U[0]).concat(read(i+1,j,s[i]-1,true)[0])])
+  });
+  if(arg&&out.length&&out[0][0].length){
+   let [h,q]=hi(out,Z);out=plus(B(Z,h),q)
+  }
+  return [out]
+ }
+ let t=[];groups(s,0,s.length,(i,j)=>{need(s[i]===1);t.push([Z,read(i+1,j,0,false)[0]])});return t
+}
+function lpWrite(x){
+ let out=[];
+ function tail(x,k,arg){
+  if(arg&&x.length){
+   let [h,q]=hi(x[0][1],Z);if(h.length){tail(h,k,false);if(!q.length)x=x.slice(1)}
+  }
+  for(let [v,y] of x){
+   if(!v.length){out.push(k+2);tail(y,k+1,false)}
+   else{let [c,r]=part(y,p=>eq(p,U[0]));need(one(v)&&(!r.length||!r[0][0].length));let h=k+3+c.length;out.push(h);tail(r,h-1,true)}
+  }
+ }
+ for(let [v,y] of x){need(!v.length);out.push(1);tail(y,0,false)}return out
+}
+// A finite prefix is legal iff no letter exceeds the current copy template.
+function prefixOK(s,mode,ret=false){
+ const first=mode==="ss"||mode==="hs"?0:1;
+ if(!s.length)return ret?first:true;
+ if(s[0]!==first)return false;
+ let roof=Infinity, template=()=>Infinity;
+ for(let i=1;i<=s.length;i++){
+  roof=template(i);
+  if(i===s.length)break;
+  if(s[i]<first||s[i]>roof)return false;
+  if(s[i]===roof)continue;
+  if(mode==="yy"){template=yTemplate(s.slice(0,i).concat(s[i]+1));continue}
+  const end=i,h=s[i],len=i+1;
+  let p=i-1;while(p>=0&&s[p]>h)p--;if(p<0)return false;
+  let root=p;
+  if(mode==="hp"&&h>s[p]){
+   const d=h+1-s[p];
+   while(true){
+    let j=root-1;while(j>=0&&s[j]>=s[root]){step();j--}
+    if(s[root]-(s[j]||0)<d)break;
+    if(j<0)return false;root=j
+   }
+  }
+  if(mode==="hs"||mode==="ss"){
+   let floor=s[p],j=p;
+   // Compare the normalized suffixes up to and including the cut.
+   for(let a=p-1;a>=0;a--){
+    if(s[a]>floor)continue;
+    if(mode==="hs"&&s[a]<floor)break;
+    floor=s[a];let d=0;
+    for(let b=0;b<=end-p&&!d;b++){step();d=s[a+b]-s[a]-(p+b===end?h+1:s[p+b])+s[p]}
+    if(d<0){break}
+    root=a
+   }
+  }
+  const w=i-root,delta=h-s[root];
+  template=j=>s[root+(j-root)%w]+Math.floor((j-root)/w)*delta
+ }
+ return ret?roof:true
+}
+function mountain(s){
+ let n=s.length,c=s.slice(),p=s.map((_,i)=>i-1),A=[],M=s.map(()=>[]); 
+ for(let row=0;row<=4;row++){
+  let vals=[],parents=[],active=false;
+  for(let i=0;i<n;i++){let j=p[i];while(j>=0&&c[j]>=c[i]){step();j=p[j]}
+   p[i]=j;parents.push(j);M[i].push(j>=0?M[j][row]+1:0);vals.push(j<0?1:c[i]-c[j]);if(j>=0)active=true}
+  A.push({val:c,p:parents});if(!active)return {M,A};c=vals
+ }
+ throw Error("山脉高度超过 EBO 范围。")
+}
+function yTemplate(src){
+ let {A}=mountain(src),end=src.length-1,h=0;
+ while(A[h].p[end]>=0)h++;need(h>0);
+ let r=A[h-1].p[end],len=end-r,built=end,D=A.map(row=>row.val.slice(0,end));
+ return j=>{
+  while(built<=j){
+   let i=r+(built-r)%len;
+   for(let k=A.length-1;k>=0;k--){let row=A[k],p=row.p[i],b=built;
+    if(i===r&&k<h-1)p=b-end+row.p[end];else if(p>=r)p+=b-i;
+    D[k][b]=p<0?row.val[i]:D[k+1][b]+D[k][p]
+   }built++;step(A.length)
+  }
+  return D[0][j]
+ }
+}
+// A word [v0,...,vk] represents N_v0(...N_vk(0)...). Each vi is again a word.
+function flatTree(x,hs=false){
+ const out=[];
+ function emit(a,d){
+  let start=(d===0||hs)&&a.length>1&&a[1].length?1:0;
+  for(let i=start;i<a.length;i++){step();out.push(d);emit(a[i],d+1)}
+ }
+ emit(x,0);return out
+}
+function wordTree(s,hs=false){
+ function build(l,r,d){
+  let a=[];groups(s,l,r,(i,j)=>{need(s[i]===d,"单行矩阵深度不合法。");a.push(build(i+1,j,d+1))});
+  if((hs||d===0)&&a.length&&a[0].length)a.unshift([]);return a
+ }
+ return build(0,s.length,0)
+}
+function normalN(a){
+ function low(t,k,x,i){
+  for(let j=i;j<t.length&&!lt(t[j],k);j++){step();if(cmp(t.slice(j+1),x)>=0||!low(t[j],k,x,0))return false}
+  return true
+ }
+ for(let i=0;i<a.length;i++){step();if(!normalN(a[i])||!low(a,a[i],a.slice(i+1),i+1))return false}return true
+}
+const cap=(x,b)=>part(x,p=>!lt([p],b))[0],isCard=x=>x.length===1&&x[0][0].length&&!x[0][1].length;
+function weigh(v,x){return x.map(p=>[v,logp(p)])}
+function adj(v,la,x){
+ let z=weigh(v,la);
+ return x.map(p=>powW(plus(z,p[1]))[0])
+}
+function lowerStep(x){
+ let a=[];
+ for(let [v,y] of x){
+  let c=B(v);
+  if(lt(y,c))a=plus(a,powW(y));
+  else if(!lt(y,B(v,next(c))))a.push([v,y]);
+  else a.push([v,plus(B(v,c),lt(y,B(v,O))?y.slice(1):y)])
+ }
+ return a
+}
+function lowerLimit(la,x){
+ const [v,s]=la[0],q=x[0][1],u=next(v);
+ let h=cap(s,B(u,B(u,B(u)))),r=eq(h,s)&&h.length&&la.length===1?x.slice(1):x;
+ if(q.length){
+  let [j,t]=q[0];let d=cmp(j,v);
+  if(d>0){
+   let b=next(j),z=cap(t,powW(weigh(b,next(la))));
+   return B(j,plus(z,adj(b,la,q.length===1&&eq(z,t)?x.slice(1):x)))
+  }
+  if(d===0){
+   let z=cap(t,powW(weigh(u,next(la))));
+   if(lt(h,z))return B(v,plus(z,adj(u,la,eq(z,t)&&q.length===1?x.slice(1):x)))
+  }
+  r=x
+ }
+ return B(v,plus(h,adj(u,la,r)))
+}
+function lowerN(v,x){
+ step(8);
+ let [u,q]=x[0];need(lt(v,u));
+ const through=w=>{need(lt(v,w)&&lt(w,u));return lowerN(v,lowerN(w,x))};
+ if(lt(v,u[0][0]))return through(u[0][0]);
+ let z=last(u),rem=u.slice(0,-1);
+ if(lt(v,rem))return through(rem);
+ const a=B(u),h=hi(q,u)[0],r=x.slice(1);
+ if(eq(z,O[0])){
+  let i=x.findIndex(p=>lt(p[1],a));
+  let y=B(v,plus(h,lowerStep(h.length&&eq(h,q)?r:x)));
+  if(i<0||lt(x[i][1],y))return y;
+  let b=x[i][1],p=cap(b[0][1],a);
+  return B(v,plus(p,lowerStep(x.slice(i+Number(b.length===1&&eq(p,b[0][1]))))))
+ }
+ let k=cmp(q,a),la=logp(z);
+ if(k>0)return B(v,plus(h,eq(h,q)?r:x));
+ if(!k)return B(v,lt(r,B(u,O))?a.concat(r):r);
+ if(q.length&&lt(v,q[0][0]))return through(q[0][0]);
+ let m;
+ if(isCard(la)&&!q.length){if(!r.length)return B(v,la);let b=la[0][0];m=B(b,adj(next(b),la,r))}
+ else m=lowerLimit(la,x);
+ return eq(m[0][0],v)?m:B(v,m)
+}
+function wordB(a){
+ let stack=[];
+ function reduce(j){
+  while(stack.length>1){
+   let i=stack.length-1,v=last(stack)[0];
+   if(j&&!lt(j,v))break;
+   while(i>0&&eq(stack[i-1][0],v))i--;
+   if(i===0||lt(v,stack[i-1][0]))break;
+   let tail=stack.splice(i),u=last(stack)[0];
+   if(j&&lt(u,j))u=j;else stack.pop();
+   stack.push(lowerN(u,tail)[0])
+  }
+ }
+ for(let w of a){let u=wordB(w);reduce(u);stack.push([u,Z])}
+ reduce(null);
+ return stack
+}
+function invSS(x){
+ if(!x.length)return [];
+ let s=[],u=Z;
+ for(let i=0;i<750;i++){
+  let h=Math.min((last(s)??-1)+1,prefixOK(s,'ss',true));
+  let l=0,r=h,ok=null;
+  while(l<=r){let m=(l+r)>>1,t=s.concat(m),w=wordTree(t),q=wordB(w);
+   if(!stdB(q)||!normalN(w)||!lt(u,q))throw Error('候选串未通过标准性或递增检查。');
+   let d=cmp(q,x);if(!d)return t;
+   if(d<0){l=m+1;ok=[t,q]}else r=m-1;
+  }
+  need(ok,"本项没有找到通过检查的 SSS 逆像。");[s,u]=ok;
+ }
+ throw Error("SSS 逆向搜索超过 750 项。")
+}
+// Below Gamma_0, decompose normal binary Veblen terms into shifted words.
+// Recheck the constructed word before use. Prefix inversion covers larger terms.
+function fastN(x,depth=0){
+ step();need(depth<140,"嵌套层数过深。");
+ if(finite(x)){need(x.length<=1500);return Array(x.length).fill(Z)}
+ if(x.length>1){
+  let a=[];
+  for(let p of x){a.push(...fastN([p],depth+1));need(a.length<=1800)}
+  return a
+ }
+ let [b,t]=phiPair(x[0][1]),base=powW(b);
+ need(lt(base,x)&&lt(t,x));
+ if(finite(t))return [Z,...Array(t.length+Number(!!b.length)).fill(fastN(base,depth+1))];
+ let w=fastN(t,depth+1),result=[Z];
+ for(let v of w.slice(1)){
+  let l=plus(base,wordB(v));need(lt(l,x));
+  result.push(fastN(l,depth+1))
+ }
+ return result
+}
+function inverseWord(x){
+ if(lt(x,G0)){
+  let spent=ticks;
+  try{let n=fastN(x);if(eq(wordB(n),x))return checkN(n)}catch{}
+  ticks=spent
+ }
+ if(x.length>1){
+  let n=[];
+  for(let p of x){n.push(...inverseWord([p]));need(n.length<=1800,"NOCF 展开过长。")}
+  return checkN(n)
+ }
+ return checkN(wordTree(invSS(x)))
+}
+// Decode the part of the 0-Y mountain below the EBO cut.
+const yCut=[1,4,7,9,5];
+function highY(s){
+ let M=mountain(s).M,n=M.length;
+ let f=[],g=[],up=[],used=new Set(),children=Array.from({length:n},()=>[]),roots=[];
+ for(let i=0;i<n;i++){
+  let [a,b,c]=M[i],j=i-1;while(j>=0&&M[j][0]>=a)j=f[j];f.push(j);
+  if(j<0)roots.push(i);else children[j].push(i);
+  while(j>=0&&M[j][1]>=b)j=f[j];g.push(j)
+ }
+ for(let i=0;i<n;i++){
+  let [a,b,c]=M[i],p=g[i];if(!b||c||i===n-1||p<0)continue;
+  function match(j){return g[j]===p&&M[j][0]===M[p][0]+1&&M[j][1]===b&&M[j][2]===M[p][2]+1}
+  if(match(i+1))up[i]=i+1;
+  else for(let j=f[i];j>=0;j=f[j])if(match(j)&&M[i+1][0]>M[j][0]){up[i]=j;break}
+  if(up[i]!=null)used.add(up[i])
+ }
+ function flag(i,j){return M[i][1]===M[j][1]&&M[j][2]===1}
+ let ind=[],val=[];
+ function label(i){
+  step();if(ind[i])return ind[i];
+  if(!M[i][1])return Z;
+  let k=label(g[i]),d=O;
+  if(!M[i][2]){if(up[i]!=null)d=[last(label(up[i]))]}
+  else{
+   for(let j of children[i])if(flag(i,j)){
+    let h=[];for(let a of children[j])h=plus(h,node(a));d=plus(d,powW(h))
+   }
+   d=powW(d)
+  }
+  return ind[i]=plus(k,d)
+ }
+ function node(i){
+  step();if(val[i])return val[i];
+  let x=[];
+  for(let j of children[i]){
+   if(flag(i,j)||used.has(j)&&(!children[j].length||flag(j,last(children[j]))))continue;
+   x=plus(x,node(j))
+  }
+  return val[i]=contract(label(i),x)
+ }
+ let a=Z;for(let j of roots)a=plus(a,node(j));return a
+}
+function yRead(s){return s.length>=2&&s[1]===4?highY(s):collapse(deltaRead(s))}
+function yWrite(x){
+ if(lt(x,BO))return deltaWrite(expandLayers(x));
+ let s=[1,4],a=BO;
+ while(!eq(a,x)){
+  need(s.length<650,"0-Y 逆向搜索超过 650 项。");
+  let l=1,r=prefixOK(s,'yy',true),best=null;
+  if(eq(s,yCut.slice(0,s.length)))r=Math.min(r,yCut[s.length]-(s.length===4?1:0));
+  while(l<=r){
+   let m=Math.floor((l+r)/2),t=s.concat(m),y=yRead(t);
+   need(stdB(y)&&lt(a,y),"0-Y 候选未通过标准性或递增检查。");
+   let d=cmp(y,x);if(!d)return t;
+   if(d<0){best=[t,y];l=m+1}else r=m-1
+  }
+  need(best,"未找到通过验证的 0-Y 逆像。");[s,a]=best
+ }
+ return s
+}
+// BMS (Bashicu matrix system) shares one encoding with 0-Y: a column matrix is read as a
+// mountain, and the sequence of its first-row heights is the 0-Y sequence.
+// The two directions below are the conversions used by NER for BMS and 0-Y.
+function bmsTrim(a){
+ let k=a.length;while(k>0&&a[k-1]===0)k--;return a.slice(0,k)
+}
+function bmsSame(A,B){
+ let a=A.map(bmsTrim),b=B.map(bmsTrim),n=Math.max(0,...a.map(c=>c.length),...b.map(c=>c.length));
+ if(a.length!==b.length)return false;
+ for(let i=0;i<a.length;i++)for(let j=0;j<n;j++)if((a[i][j]??0)!==(b[i][j]??0))return false;
+ return true
+}
+// Parent columns of each column, row by row. A missing parent ends the column.
+function bmsParents(M){
+ let P=[];
+ for(let n=0;n<M.length;n++){
+  P.push([]);
+  for(let r=0;r<M[n].length;r++){
+   let i=r>0?P[n][r-1]:n-1;
+   while(i>=0){step();if((M[i]?.[r]??0)<M[n][r])break;i=r>0?P[i][r-1]:i-1}
+   if(!(i>=0))break;P[n].push(i)
+  }
+ }
+ return P
+}
+// Heights of the mountain; row 0 is the 0-Y sequence.
+function bmsHeight(M){
+ let P=bmsParents(M),rows=Math.max(0,...M.map(c=>c.length))+1,H=[];
+ for(let i=0;i<M.length;i++){
+  H.push([]);
+  for(let r=rows-1;r>=0;r--){
+   if(r>=P[i].length||P[i][r]<0)H[i][r]=1;
+   else{step();H[i][r]=(H[i][r+1]??1)+(H[P[i][r]][r]??1)}
+  }
+ }
+ return H
+}
+function bmsToY(M){return bmsHeight(M).map(c=>c[0])}
+// 0-Y sequence back to the matrix whose mountain has these heights.
+function yToBms(s){
+ let P=s.map(()=>[]),V=s.map(v=>[v]),M=s.map(()=>[]);
+ for(let i=0;i<2000;i++){
+  let grown=false;
+  for(let o=0;o<s.length;o++){
+   step();
+   if(V[o][i]===1){V[o].push(1);continue}
+   let p=i===0?o-1:P[o][i-1];
+   while(p>=0&&!(V[o][i]>V[p][i])){step();p=i===0?p-1:P[p][i-1]}
+   need(p>=0,"该 0-Y 序列不构成合法的 BMS 山脉。");
+   P[o].push(p);V[o].push(V[o][i]-V[p][i]);M[o].push((M[p][i]??0)+1);grown=true
+  }
+  if(!grown)return M
+ }
+ throw Error("BMS 山脉的深度超过 2000。")
+}
+function bmsParse(s){
+ if(!s||s==='∅')return [];
+ let i=0,A=[];
+ while(i<s.length){
+  if(s[i]===','||s[i]===';'||s[i]==='·'){i++;continue}
+  if(s[i]!=='(')throw Error("BMS 只接受形如 (0)(1,1)(2,2) 的列，0 写作 ∅。");
+  let j=s.indexOf(')',i);need(j>=0,"BMS 缺少右括号。");
+  let body=s.slice(i+1,j).trim(),col=[];
+  if(body){
+   for(let t of body.split(',')){
+    let q=t.trim();need(/^\d+$/.test(q),"BMS 的列内只能是非负整数。");
+    let v=+q;need(v<=12000,"BMS 的单项超过 12000。");col.push(v)
+   }
+  }
+  need(col.length<=600,"BMS 的行数超过 600。");
+  A.push(bmsTrim(col));i=j+1
+ }
+ need(A.length<=1800,"BMS 最多 1800 列。");
+ return A
+}
+function bmsPrint(M){
+ if(!M.length)return '∅';
+ return M.map(c=>'('+(bmsTrim(c).join(',')||'0')+')').join('')
+}
+// Reading a BMS expression: the matrix must be the one its own mountain encodes.
+function bmsRead(s){
+ let M=bmsParse(s);
+ if(!M.length)return Z;
+ need(M[0].every(v=>!v),"BMS 的标准式应从 (0,…,0) 一列开始。");
+ let a=bmsToY(M);
+ need(a[0]===1,"BMS 的第一列应为全 0。");
+ need(lt(a,yCut),"该 BMS 已达到或超过 EBO。");
+ need(prefixOK(a,'yy'),"该 BMS 未通过 0-Y 山脉的标准式检查。");
+ need(bmsSame(yToBms(a),M),"该 BMS 不在 BMS↔0-Y 的对应范围内：按山脉读回来不是同一矩阵。");
+ return yRead(a)
+}
+// Same 0-Y sequence is used by the 0-Y row and the BMS row; reuse it inside one translate call.
+let ySeqIn=null,ySeqOut=null;
+function ySeq(x){
+ if(ySeqIn===x)return ySeqOut;
+ let a=yWrite(x);ySeqIn=x;ySeqOut=a;return a
+}
+function bmsWrite(x){
+ return bmsPrint(yToBms(ySeq(x)))
+}
+// Y sequence (1-Y) and 0-Y describe the same countable ordinals. NER linearises a mountain
+// into a 1-Y sequence by triangularising it: the first row of that triangular matrix is the
+// 1-Y text. The routines below are the pair NER uses for these two views, BM_to_triangular
+// and triangular_to_BM, kept in their own scope so that their short names stay private.
+const Y1=(function(){
+function ha(e,t){for(let n=e.length-1;n>=0;n--)if(t(e[n]))return n;return-1}
+function NY(e){return e.slice(0,ha(e,e=>e>0)+1)}
+function IY(e){let t=[];for(let n=0;n<e.length;n++){t.push([]);for(let r=0;r<e[n].length;r++){let i=n;for(;i=r>0?t[i][r-1]:i-1,i<0&&(i=void 0),!(i===void 0||(e[i][r]??0)<e[n][r]););if(i!==void 0)t[n].push(i);else break}}return t}
+var vY=class extends Error{constructor(e){super(e),this.name=`NonStandardExpressionError`}}
+function yY(e){for(let t=e.length-1;t>=0;t--)if(e[t]>0)return t+1;return 0}
+function bY(e,t){if(t<0||t>e.length)throw new vY(`非法前缀长度：${t}`);return e.map((e,n)=>n<t?e+1:e)}
+function xY(e,t){return[e,...Array(t-1).fill(0)]}
+function She(e,t){if(t<1||t>e.length+1)throw new vY(`非法清零起始行：${t}`);let n=[...e];for(let e=t-1;e<n.length;e++)n[e]=0;return n}
+function Che(e,t){let n=Math.max(e.length,t.length);for(let r=0;r<n;r++)if((r<e.length?e[r]:0)!==(r<t.length?t[r]:0))return!1;return!0}
+function TY(e,t){let n=Math.max(e.length,t.length);for(let r=0;r<n;r++){let n=r<e.length?e[r]:0,i=r<t.length?t[r]:0;if(n!==i)return n<i}return!1}
+function The(e,t){let n=Math.max(e.length,t.length);for(let r=0;r<n;r++){let n=r<e.length?e[r]:0,i=r<t.length?t[r]:0;if(n!==i)return n-i}return 0}
+function FY(e,t=0){if(e.length===0)return e;let n=Math.max(...e.map(e=>e.length),t);return e.map(e=>[...e,...Array.from({length:n-e.length},()=>0)])}
+function PY(e){return e.map(NY)}
+var SY=class{columns;n;columnCount;parents;ancestors;constructor(e){if(e.length===0)throw Error(`不能为空矩阵建立祖先关系`);this.columns=e,this.n=e[0].length,this.columnCount=e.length,this.parents=Array.from({length:this.n+1},()=>Array(this.columnCount).fill(null)),this.ancestors=Array.from({length:this.n+1},()=>Array(this.columnCount).fill(new Set));for(let e=0;e<this.columnCount;e++){this.parents[0][e]=e>0?e-1:null,this.ancestors[0][e]=new Set;for(let t=0;t<e;t++)this.ancestors[0][e].add(t)}for(let t=1;t<=this.n;t++){let n=t-1;for(let r=0;r<this.columnCount;r++){let i=null,a=Array.from(this.ancestors[t-1][r]).sort((e,t)=>t-e);for(let t of a)if(e[t][n]<e[r][n]){i=t;break}this.parents[t][r]=i,i===null?this.ancestors[t][r]=new Set:this.ancestors[t][r]=new Set([i,...this.ancestors[t][i]])}}}hasAncestorColumn(e,t,n){return this.ancestors[t][e].has(n)}parentIsColumn(e,t,n){return this.parents[t][e]===n}ancestorChain(e,t){if(t===0){let t=[];for(let n=e-1;n>=0;n--)t.push(n);return t}let n=[],r=this.parents[t][e];for(;r!==null;)n.push(r),r=this.parents[t][r];return n}}
+function whe(e,t){let n=Math.min(e.length,t.length);for(let r=0;r<n;r++){let n=The(e[r],t[r]);if(n!==0)return n>0}return e.length>t.length}
+function xhe(e,t){if(t<1||t>e.length)throw new vY(`非法实际行号：${t}`);let n=[...e];return n[t-1]++,n}
+function bhe(e,t){if(t<0||t>e.length)throw new vY(`非法前缀长度：${t}`);let n=[...e];for(let e=0;e<t;e++){if(n[e]===0)throw new vY(`列的前 ${t} 项不能全部减一`);n[e]--}return n}
+function wY(e,t=1e5){if(DY(e)||e.length===0)return e;let n=FY(e),r=n[0].length,i=0,a=0;for(;i<n.length;){if(a++,a>t)throw new vY(`超过转换步数限制；输入可能不是标准表达式，或规则导致了非终止插入`);let e=n[i],o=yY(e);if(o>=r-1){i++;continue}let s=bY(e,o+1),c=xhe(s,o+2),l=i+1;if(l>=n.length||TY(n[l],c)){i++;continue}let u=l;for(;u<n.length&&!TY(n[u],c);)u++;let d=new SY(n),f=[];for(let e=l;e<u;e++){let t=n[e],a=[];for(let t=0;t<=o+1;t++)d.hasAncestorColumn(e,t,i)&&a.push(t);if(a.length===0)throw new vY(`找不到最大的 l≤k+1，使 t[l] 有祖先在 x：x@${i+1}, x'@${l+1}, t@${e+1}, t=${JSON.stringify(t)}`);let s=Math.max(...a);if(e===u-1){if(s<0||s>=r)throw new vY(`无法读取 t[l+1]：l=${s}, n=${r}`);d.parentIsColumn(e,s,i)&&t[s]===0&&s--}if(s<0)throw new vY(`最后一列修正使 l 变成负数`);let c=bY(t,s);f.push(c)}let p=n.slice(u),m=[s,...f,xY(s[0]+1,r)],h=[s,...f];n.splice(l,u-l),whe(m,p)&&n.splice(l,0,...h),i++}return PY(n)}
+function CY(e){if(DY(e)||e.length===0)return e;let t=FY(e,2),n=t[0].length,r=t.length-1;for(;r>=0;){let e=t[r];if(e[n-2]>0){r--;continue}let i=yY(e);if(i+2>n)throw new vY(`列无法构造前 k+2 行；k=${i}, n=${n}`);let a=bY(e,i+1),o=bY(a,i+2),s=r+1,c=r+2;if(s>=t.length||!Che(t[s],a)||c>=t.length||TY(t[c],o)){r--;continue}let l=new SY(t),u=[],d=c,f=null,p;for(;;){if(d>=t.length||TY(t[d],o)){p=d;break}let e=t[d],n=[];for(let e=0;e<=i+1;e++)l.hasAncestorColumn(d,e,s)&&n.push(e);if(n.length===0)throw new vY(`找不到最大的 l≤k+1，使 t[l] 有祖先在 y：x@${r+1}, y@${s+1}, t@${d+1}, t=${JSON.stringify(e)}`);let a=Math.max(...n),c=a<=i&&l.parentIsColumn(d,a+1,r),m=bhe(e,a);if(c&&(m=She(m,a+2)),u.push(m),d++,f={column:e,l:a,stoppedByXParent:c},c){p=d;break}}let m=p<t.length?t[p]:null,h=m!==null&&!TY(m,xY(o[0],n)),g=f!==null&&f.column[f.l]===0&&l.parentIsColumn(p-1,f.l,s),_=f!==null&&f.stoppedByXParent&&f.l+1<n&&f.column[f.l+1]>0;h||g||_?t.splice(r+1,0,...u):t.splice(r+1,p-(r+1),...u),r--}return PY(t)}
+function VY(e){let t=Array.from({length:e.length},()=>[]),n=Array.from({length:e.length},(t,n)=>[e[n]]),r=Array.from({length:e.length},e=>[]);for(let i=0;;i++){let a=!1;for(let o=0;o<e.length;o++)if(n[o][i]===1)n[o].push(1);else{let s=i===0?o-1:t[o][i-1];for(;s>=0&&!(n[o][i]>n[s][i]);)s=i===0?s-1:t[s][i-1];if(s>=0)t[o].push(s),n[o].push(n[o][i]-n[s][i]),r[o].push((r[s][i]??0)+1),a=!0;else throw Error(`Illegal 0Y sequence: `+e)}if(!a)break}return{M:n,P:t,m:r}}
+function zY(e){let t=IY(e),n=Math.max(...e.map(e=>e.length))+1,r=[];for(let i=0;i<e.length;i++){r.push([]);for(let e=n-1;e>=0;e--)if(e>=t[i].length||t[i][e]<0)r[i][e]=1;else{let n=r[i][e+1]??1,a=r[t[i][e]][e]??1;r[i][e]=n+a}}return{m:e,M:r,P:t}}
+function Ohe(e){return zY(e).M.map(e=>e[0])}
+function BY(e){return DY(e)?`1,ω`:Ohe(e).join(`,`)}
+function HY(e){if(e===`Limit`||e===`1,ω`||e===`1,w`)return EY();let t=e.split(`,`).map(e=>parseInt(e.trim(),10));if(t.find(Number.isNaN)!==void 0)throw Error(`Illegal omega-Y sequence`);return VY(t).m}
+function EY(){return[[1/0]]}
+function DY(e){return(``+e).startsWith(`Infinity`)}
+function MY(e){return DY(e)||e.length>0&&e[e.length-1].length>0&&e[e.length-1][0]>0}
+return {wY,CY,VY,Ohe};
+})();
+// 1-Y text <-> 0-Y sequence. VY builds the mountain of a 0-Y sequence, CY and wY convert
+// between that mountain and its triangular normal form, and Ohe reads the first row back.
+function y1ToY0(a){return Y1.Ohe(Y1.CY(Y1.VY(a).m))}
+function y0ToY1(a){return Y1.Ohe(Y1.wY(Y1.VY(a).m))}
+// Reading a 1-Y expression: triangularise it back into a standard 0-Y sequence, then read that.
+function y1Read(a){
+ if(!a.length)return Z;
+ let b;
+ try{b=y1ToY0(a)}catch(e){throw Error("该 1-Y 序列无法写成 0-Y："+(e.message||String(e)))}
+ need(b.length&&b[0]===1,"该 1-Y 序列转写成 0-Y 后不是从 1 开始。");
+ need(lt(b,yCut),"该 1-Y 序列已达到或超过 EBO。");
+ need(prefixOK(b,"yy"),"该 1-Y 序列转写成 0-Y 后没有通过山脉展开检查。");
+ return yRead(b)
+}
+// Writing a 1-Y expression: take the standard 0-Y sequence and triangularise it.
+function y1Write(x){return y0ToY1(ySeq(x))}
+// Change the generating operations: M uses epsilon heads and explicit omega powers.
+// Lower successive cardinal multiples in B arguments, without lowering a limit index.
+function unMad(v,h){
+ let out=[];
+ for(let i=0;i<h.length;){
+  let [u,y]=h[i],c=B(u);step();
+  if(!scc(u)){out=plus(out,[h[i++]]);continue}
+  if(!lt(y,c)){out=plus(out,B(u,sub(y,c)));i++;continue}
+  let tail=[];while(i<h.length&&eq(h[i][0],u)&&lt(h[i][1],c))tail.push(powW(h[i++][1])[0]);
+  let w=u.slice(0,-1);
+  if(eq(w,v))return out.length?plus(out,tail):drop1(tail);
+  out=plus(out,B(w,h.slice(0,i)))
+ }
+ return out
+}
+function mad(v,a){
+ let h=[],u=next(v),z=plus(O,a);
+ for(let p of z){
+  step();let [k,y]=p;
+  if(lt(k,u)){h.push([u,logp(p)]);continue}
+  let [high,low]=hi(y,k);
+  if(lt(h,high)){h=high.slice();if(!low.length)continue}
+  h.push([k,scc(k)?plus(B(k),y):y])
+ }
+ return B(v,h)
+}
+function mString(a){
+ let cache=new Map;
+ function show(x){step();if(cache.has(x))return cache.get(x);
+  let s=compress(x,p=>{let [v,y]=p,[h,r]=hi(y,v);
+   if(!r.length&&(v.length||h.length)){
+    let ix=v.length?'['+show(v)+']':'';
+    if(!h.length)return one(v)?'Ω':'Ω'+ix;
+    return 'ψ'+ix+'('+show(unMad(v,h))+')'
+   }
+   let e=logp(p);
+   return !e.length?'1':one(e)?'ω':'ω{'+show(e)+'}'
+  });cache.set(x,s);return s
+ }
+ return show(a)
+}
+function compress(x,fn){
+ if(!x.length)return '0';let parts=[],len=0;
+ for(let i=0;i<x.length;){let j=i+1;while(j<x.length&&eq(x[i],x[j]))j++;
+  let s=fn(x[i]);if(j-i>1)s=s==='1'?String(j-i):s+'·'+(j-i);
+  len+=s.length;need(len<=100000,"输出超过 100000 字符。");parts.push(s);i=j
+ }
+ return parts.join('+')
+}
+// Restricted to the two Buchholz labels 0,1. Addresses and coefficients are stored as B terms.
+function omegaCNF(x){
+ let a=[];
+ for(let i=0;i<x.length;i++){
+  let [v,y]=x[i];
+  if(!v.length){a.push([Z,x.slice(i)]);break}
+  need(one(v),"φ 的参数超出 BHO。");
+  let [h,r]=hi(y,Z),b=O;
+  for(let [u,t] of h){step();b=plus(b,powW(t))}
+  let c=powW(r);
+  if(a.length&&eq(last(a)[0],b))last(a)[1].push(c[0]);else a.push([b,c])
+ }
+ return a
+}
+function omegaTerm(b,c){
+ if(!b.length)return c;
+ let head=mul(U,drop1(b));
+ return c.map(p=>[O,head.concat(logp(p))])
+}
+function params(b,f){
+ for(let [p,c] of omegaCNF(b)){step();f(c);params(p,f)}
+}
+function under(b,x){let ok=true;params(b,c=>{if(!lt(c,x))ok=false});return ok}
+function kind(b,x){
+ if(lt(b,U))return cmp(b,x);
+ if(under(b,x))return -1;
+ let parts=omegaCNF(b),[p,c]=parts.pop(),d=kind(p,x);
+ if((one(c)&&!d||d<0&&eq(c,x))&&parts.every(([q,r])=>lt(r,x)&&under(q,x)))return 0;
+ return 1
+}
+function phiPair(a){
+ if(!a.length)return [Z,Z];
+ let [b,c]=last(omegaCNF(a));
+ const pre=a.slice(0,a.length-c.length),lambda=pre.length?B(Z,pre):Z;
+ let d=kind(b,lambda);
+ return [b,drop1(plus(d<0?lambda:d===0?O:Z,c))]
+}
+function phi(b,t){
+ let pre=Z;
+ function visit(x){
+  for(let [u,y] of x){
+   need(!u.length);let p=[];
+   for(let [j,c] of omegaCNF(y)){if(!lt(b,j))break;p.push(...omegaTerm(j,c))}
+   if(lt(pre,p))pre=p
+  }
+ }
+ visit(t);params(b,visit);
+ let lambda=pre.length?B(Z,pre):Z,d=kind(b,lambda),c=d<0?sub(t,lambda):d===0?t:plus(O,t);
+ let a=pre.concat(omegaTerm(b,c));need(eq(phiPair(a),[b,t]),"φ 的参数不是标准式，可能写出了不动点的重复表示。");
+ return B(Z,a)
+}
+function phiString(x){
+ let memo=new Map;
+ function list(ps){
+  if(!ps.length)return '';
+  if(finite(ps[0][0])&&ps[0][0].length<180){
+   let v=Array(ps[0][0].length+1).fill('0');
+   for(let [p,c] of ps)v[p.length]=show(c);return v.reverse().join(',')
+  }
+  return ps.map(([p,c])=>show(c)+'@'+(lt(p,U)?show(p):'('+list(omegaCNF(p))+')')).join(',')
+ }
+ function show(x){
+  step();if(memo.has(x))return memo.get(x);
+  let z=compress(x,([v,y])=>{
+   if(!y.length)return '1';if(one(y))return 'ω';
+   let [b,t]=phiPair(y);
+   let ps=omegaCNF(b).map(([p,c])=>[plus(O,p),c]);
+   if(t.length||!ps.length)ps.push([Z,t]);
+   return 'φ('+list(ps)+')'
+  });
+  memo.set(x,z);return z
+ }
+ return show(x).replace(/·/g,'')
+}
+const WORDS=["ss","hs","n","t"],SERIES=['hp','lp','yy','y1','hs','ss'];
+function standardText(s){
+ return s.trim().replace(/[，、]/g,",").replace(/（/g,'(').replace(/）/g,')').replace(/；/g,';').replace(/＋/g,'+')
+  .replace(/\\(?:left|right|,|!|;|quad|,)/g,'').replace(/\\(?:cdot|times)|[×⋅·]/g,'*')
+  .replace(/\\?Omega/g,'Ω').replace(/\\?omega/g,'ω').replace(/\\?psi/gi,'ψ').replace(/\\?(?:var)?phi/gi,'φ')
+  .replace(/([₀-₉]+)/g,s=>'_'+Array.from(s,x=>x.charCodeAt(0)-8320).join('')).replace(/([⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g,s=>'^'+Array.from(s,x=>'⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(x)).join(''))
+  .replace(/\*\*/g,'^').replace(/ϕ/g,'φ').replace(/₍/g,'(').replace(/₎/g,')').replace(/\s+/g,'').replace(/[pP]/g,'ψ').replace(/w/g,'ω').replace(/W/g,'Ω').replace(/f/g,'φ')
+  .replace(/Ω\^(\d+|\{[^{}]*\})_(\d+|[ωΩ]|\{[^{}]*\})/g,'Ω_{$2}^{$1}')
+}
+function simpleSeq(s){
+ s=s.trim().replace(/[，、]/g,',').replace(/（/g,'(').replace(/）/g,')');
+ if(/^(∅|empty|\(\s*\)|\[\s*\])$/i.test(s))return [];
+ if(/^(?:\(\s*\d+\s*\)\s*){2,}$/.test(s))s=s.replace(/\)\s*\(/g,',');
+ if(s.startsWith('(')&&s.endsWith(')')||s.startsWith('[')&&s.endsWith(']'))s=s.slice(1,-1).trim();
+ need(/^\d+(?:(?:\s*,\s*|\s+)\d+)*$/.test(s),"请输入以逗号或空格分隔的整数，空序列写作 ∅。");
+ let a=s.split(/[\s,]+/).map(Number);
+ need(a.length<=1800&&a.every(k=>Number.isSafeInteger(k)&&k<=12000),"最多输入 1800 项，单项不超过 12000。");
+ return a
+}
+const nCount=x=>!x.length||!x[0].length;
+function checkN(w){
+ need(nCount(w),"NOCF 的可数项应以 ψ₀ 为最外层。");
+ need(normalN(w),"NOCF 下标或参数没有通过闭包检查。");
+ let s=flatTree(w);
+ need(eq(wordTree(s),w)&&prefixOK(s,'ss'),"此项未通过单行 BSM 的标准式检查。");
+ return w
+}
+function tAllowed(w){return nCount(w)&&w.every(tAllowed)}
+function parseT(s){
+ if(['∅','[]'].includes(s))return Z;
+ let p=0;function list(){
+  let a=[];
+  while(p<s.length&&s[p]!==')'){
+   if(s[p]==='('){p++;a.push(list());need(s[p++]===')',"T-1-Y 括号未闭合。")}
+   else{let m=/^\d+/.exec(s.slice(p));need(m,"T-1-Y 的每一项应为非负整数或子序列。");p+=m[0].length;let n=+m[0];need(n<=1500,"整数在此会展开为多个 0，最大为 1500。");step(n*50);a.push(Array(n).fill(Z))}
+   if(s[p]!==',')break;p++;need(p<s.length&&s[p]!==')',"逗号后缺项。")
+  }return a
+ }
+ let a=list();need(p===s.length,"T-1-Y 在第 "+(p+1)+" 个字符处多出了内容。");return a
+}
+function parseExpr(s,mode){
+ const hy=mode==="hyd",no=mode==="n",ph=mode==="ph",ma=mode==="m";
+ const bra={"(":")","[":"]","{":"}"};let i=0;
+ let text=s;
+ if(hy)text=text.replace(/ψ(?:\^\{?H\}?|ᴴ)_?/gi,'ψ').replace(/(ψ_?\d+)(\^\{?H\}?|ᴴ)/gi,'$1').replace(/ψ_?\{(\d+)\}/g,'ψ$1');
+ let c=()=>text[i],eat=z=>c()===z&&(i++,true),ok=(v,m)=>need(v,"第 "+(i+1)+" 个字符附近"+m);
+ function num(){
+  let m=/^\d+/.exec(text.slice(i));ok(m,'需要自然数。');i+=m[0].length;let v=+m[0];ok(v<=12000,'的整数超出 12000。');return v
+ }
+ function group(){let end=bra[c()];ok(end,"需要左括号。");i++;let a=sum();ok(eat(end),"缺少 "+end+"。");return a}
+ function index(){if(bra[c()])return group();return atom(true)}
+ function body(nested=false){
+  let a=[],t=null;
+  if(!eat(')')){
+   for(;;){let y=sum(),p=null;
+    if(eat('@'))p=eat('(')?body(true):sum();
+    a.push([p,y]);if(!eat(','))break
+   }
+   if(!nested&&eat(';'))t=sum();
+   ok(eat(')'),"缺少 φ 参数的右括号。")
+  }
+  let norm=t===null&&!nested;
+  if(norm&&a.length&&(last(a)[0]===null||!last(a)[0].length))t=a.pop()[1];
+  let b=[],prev=null;
+  for(let k=0;k<a.length;k++){
+   let [p,y]=a[k];if(p===null)p=nat(a.length-1-k);
+   else if(norm){ok(p.length,"的地址 0 只能用于尾参数。");p=drop1(p)}
+   ok(prev===null||lt(p,prev),"的 φ 地址需要严格递减。");prev=p;
+   if(y.length)b.push(...omegaTerm(p,y))
+  }
+  return nested?b:phi(b,t||Z)
+ }
+ function atom(subscript=false){
+  step(5);
+  if(bra[c()])return group();
+  if(/\d/.test(c()||'')){
+   let n=num();if(hy&&!subscript)ok(n<=1,"仅允许 0 或 1，其他自然数请写为 p1 之和。");
+   if(no){ok(n<=1200,"需要展开的数字太长。");step(50*n);return Array(n).fill(Z)}
+   return nat(n)
+  }
+  if(!hy&&eat('ω')){
+   if(no)return [Z,[Z]];
+   if(c()==='{')return powW(group());
+   return W
+  }
+  if(ph&&eat('φ')){ok(eat('('),"需要 φ 的参数。");return body()}
+  if(!ph&&!hy&&eat('Ω')){
+   let v=no?[Z]:O;
+   if(eat('_'))v=index();else if(c()==='[')v=group();
+   if(no)return [v];
+   ok(v.length||!ma,"的 MOCF 基数下标应大于 0。");return B(v)
+  }
+  if(!ph&&eat('ψ')){
+   let v=Z,have=false,y;
+   if(eat('_')){v=index();have=true}
+   else if(c()==='['||hy&&c()==='{'){v=group();have=true}
+   else if(/\d/.test(c()||'')||c()==='ω'){v=atom(true);have=true}
+   if(hy){ok(have&&v.length&&finite(v),"需要从 1 开始的 Hydra 层号。");v=v.slice(1);y=bra[c()]?group():Z;return B(v,y)}
+   y=group();
+   if(!have&&bra[c()]&&!subscript){v=y;y=group()}
+   if(no)return [v].concat(y);
+   if(ma){
+    let e=mad(v,y);
+    ok(stdB(e)&&eq(unMad(v,e[0][1]),y),"的 MOCF 参数未通过标准性检验。");return e
+   }
+   let x=B(v,y);ok(closed(y,v,y),"的 ψ 参数违反 BOCF 闭包条件。");return x
+  }
+  ok(false,"出现了无法识别的字符或缺少参数。")
+ }
+ function nMath(a,b,op){
+  ok(nCount(a)&&nCount(b)&&normalN(a)&&normalN(b),"的算术简写仅限于可数标准项。");
+  let x=wordB(a),y=wordB(b);
+  if(op===plus)ok(!x.length||!y.length||!lt(last(x),y[0]),"的加数次序不正确。");
+  return inverseWord(validB(op(x,y)))
+ }
+ function factor(exponent=false){
+  let isOmega=c()==='ω'||c()==='Ω',x=atom();
+  if((!exponent||isOmega)&&!hy&&!no&&/\d/.test(c()||''))x=mul(x,nat(num()));
+  if(!hy&&eat('^'))return no?nMath(x,factor(true),power):power(x,factor(true));
+  return x
+ }
+ function product(){
+  let x=factor();if(no){while(eat('*'))x=nMath(x,factor(),mul);return x}while(!hy&&!no&&(eat('*')||/[ψΩωφ0-9]/.test(c()||'')))x=mul(x,factor());return x
+ }
+ function sum(){
+  let x=product();
+  while(eat('+')){let y=product();if(no){x=nMath(x,y,plus);continue}
+   ok(!x.length||!y.length||!lt(last(x),y[0]),"加数没有按非增顺序排列。");x=x.concat(y);step(x.length);ok(x.length<=16000,"的加法展开过长。")
+  }
+  return x
+ }
+ let x=sum();ok(i===text.length,"出现了未读取的符号 “"+text.slice(i,i+8)+"”。");return x
+}
+function printB(x,pure=false){
+ let memo=new Map;
+ function show(x){
+  if(memo.has(x))return memo.get(x);step();
+  let s=compress(x,([v,y])=>{
+   if(!y.length&&!v.length)return '1';
+   let ix=v.length?'_'+(finite(v)?v.length:'{'+show(v)+'}'):'';
+   if(!pure){
+    if(!y.length)return one(v)?'Ω':'Ω'+ix;
+    if(!v.length&&one(y))return 'ω'
+   }
+   return 'ψ'+ix+'('+show(y)+')'
+  });memo.set(x,s);return s
+ }
+ return show(x)
+}
+function printH(x){return x.length?x.map(([v,y])=>'p'+(v.length+1)+'('+printH(y)+')').join('+'):'0'}
+function printN(w){
+ let parts=[];for(let v of w){step();parts.push('ψ'+(v.length?'['+printN(v)+']':'')+'(')}
+ return parts.join('')+'0'+')'.repeat(w.length)
+}
+function printT(w){return w.map(v=>v.every(is0)?String(v.length):'('+printT(v)+')').join(',')||'∅'}
+function seqText(x){return x.join(',')||'∅'}
+function readSource(m,input){
+ ticks=0;need(input.length<=100000,"输入超过 100000 字符。");
+ let s=standardText(input);need(s,"请先输入表达式。");
+ need(!/^(?:EBO|Limit|ψ\(I\))$/i.test(s),"EBO 或体系上限不在此处的有限项范围内。");
+ let x,n;
+ if(SERIES.includes(m)){
+  let a=simpleSeq(input);
+  if(m==="ss"||m==="hs"){
+   need(!a.length||a[0]===0,"单行矩阵从 0 开始，空矩阵写作 ∅。");
+   n=wordTree(a,m==="hs");need(eq(a,flatTree(n,m==="hs"))&&prefixOK(a,m),"该序列未通过单行矩阵的前缀展开检查。")
+  }else{
+   need(!a.length||a[0]===1&&a.every(h=>h>0),"该体系的非空序列从 1 开始，并且所有项均为正。");
+   if(m==='yy'){need(lt(a,yCut),"该序列已达到或超过 EBO。");need(prefixOK(a,m),"0-Y 出现了超过山脉复制上界的项。");x=yRead(a)}
+   if(m==='y1')x=y1Read(a)
+   if(m==='lp'){need(prefixOK(a,m),"LPrSS 的后接项超过了复制模板上界。");x=lpRead(a);need(lt(x,PHIW)&&eq(a,lpWrite(x)),"LPrSS 未能还原成同一标准序列。")}
+   if(m==='hp'){need(prefixOK(a,m),"HPrSS 的后接项超过坏根复制上界。");x=deltaRead(a);need(lt(x,BO)&&eq(deltaWrite(x),a),"HPrSS 序列不能按阶差还原。")}
+  }
+ }else if(m==='bms')x=bmsRead(s);
+ else if(m==='t')n=parseT(s);
+ else if(m==='n')n=parseExpr(s,m);
+ else if(m==='ph'&&s==="BHO")x=BH;
+ else{
+  let a=parseExpr(s,m);
+  if(m==='hyd'){
+    let z=deltaWrite(a);need(!z.length||z[0]===1,"Hydra 顶层必须从 p1 开始。");
+    need(lt(z,yCut)&&prefixOK(z,"yy"),"Hydra 层级或子树顺序不合法。");x=collapse(a);
+    need(lt(x,BO)&&eq(expandLayers(x),a),"Hydra 未按标准层级补齐，或属于重复表示。")
+  }else x=a
+ }
+ if(n){
+  if(m==='t'||m==='hs')need(tAllowed(n),"该式使用了非可数子下标，超出 T-1-Y 和 HSS 的范围。");
+  checkN(n);x=wordB(n);if(m==='t'||m==='hs')need(lt(x,G0),"已达到 Γ₀。")
+ }
+ validB(x);
+ if(m==='ph')need(lt(x,BH),"BHO φ 的有限项必须严格小于 BHO。");
+ return {x,n}
+}
+// Optional display abbreviations. Show them only after parsing them back.
+function prettyB(x){
+ let memo=new Map;
+ function show(x){
+  if(memo.has(x))return memo.get(x);step();
+  let r=compress(x,([v,y])=>{
+   if(!v.length){
+    if(!y.length)return '1';
+    if(one(y))return 'ω';
+    if(lt(y,E))return 'ω^{'+show(y)+'}';
+    return 'ψ('+show(y)+')'
+   }
+   const ix='_{'+show(v)+'}',a=one(v)?'Ω':'Ω'+ix;
+   if(!y.length)return a;
+   if(lt(v,y[0][0]))return 'ψ'+ix+'('+show(y)+')';
+   let [h,r]=part(y,t=>eq(t[0],v)),b=O;
+   for(let [u,q] of h){step();b=plus(b,powW(q))}
+   return a+(one(b)?'':'^{'+show(b)+'}')+(r.length?'·'+show(powW(r)):'')
+  });
+  memo.set(x,r);return r
+ }
+ return show(x)
+}
+function prettyN(w){
+ if(!w.length)return '0';
+ if(w.every(is0))return String(w.length);
+ if(w.length===2&&!w[0].length&&w[1].length===1&&!w[1][0].length)return 'ω';
+ let s='',tail=0;
+ for(let i=0;i<w.length;i++){
+  step();let v=w[i];
+  if(i===w.length-1){
+   s+=!v.length?'1':v.length===1&&!v[0].length?'Ω':'Ω['+prettyN(v)+']';
+  }else{
+   s+=v.length?'ψ['+prettyN(v)+'](':'ψ(';tail++
+  }
+ }
+ return s+')'.repeat(tail)
+}
+const modes=['b','m','ph','n','hyd','yy','y1','hp','lp','hs','ss','t','bms'];
+const caps={ph:[BH,'BHO'],hyd:[BO,'BO'],hp:[BO,'BO'],lp:[PHIW,'φ(ω,0)'],hs:[G0,'Γ₀'],t:[G0,'Γ₀']};
+function express(m,x,n){
+ switch(m){
+  case 'b':return printB(x).replace(/·/g,'×');
+  case 'm':return mString(x);
+  case 'ph':return phiString(x);
+  case 'hyd':return printH(expandLayers(x));
+  case 'yy':return seqText(ySeq(x));
+  case 'y1':return seqText(y1Write(x));
+  case 'bms':return bmsWrite(x);
+  case 'hp':return seqText(deltaWrite(x));
+  case 'lp':return seqText(lpWrite(x));
+  case 'n':return printN(n);
+  case 'ss':return seqText(flatTree(n));
+  case 'hs':need(tAllowed(n));return seqText(flatTree(n,true));
+  case 't':need(tAllowed(n));return printT(n)
+ }
+ throw Error("未知记号。")
+}
+function cleanError(e){return e instanceof RangeError?"结构嵌套过深，浏览器无法完成这次计算。":e.message||String(e)}
+function translate(m,input){
+ let {x,n}=readSource(m,input),entries={},nxErr='';
+ let tag=[[Z,'0'],[O,'1'],[W,'ω'],[E,'ε₀'],[B(Z,U.concat(U)),'ε₁'],[B(Z,B(O,U)),'ζ₀'],[PHIW,'φ(ω,0)'],[G0,'Γ₀'],[BH,'BHO'],[BO,'BO'],[B(Z,B(U)),'ψ(Ω_Ω)']].find(([y])=>eq(x,y));
+ let type=tag?tag[1]:finite(x)?String(x.length):scc(x)?'后继序数':'极限序数';
+ let reverseError='';
+ if(!n)try{ticks=0;n=inverseWord(x)}catch(e){nxErr=cleanError(e)}
+ else try{
+  ticks=0;need(eq(inverseWord(x),n),"逆向构造的下标树与输入不一致。")
+ }catch(e){reverseError="无法从 BOCF 反向核验本项。"+cleanError(e)}
+ for(let key of modes){
+  ticks=0;
+  try{
+   const cap=caps[key];
+   if(cap&&!lt(x,cap[0])){entries[key]={state:"limit",detail:(eq(x,cap[0])?"到达上限 ":"超出上限 ")+cap[1]};continue}
+   if(WORDS.includes(key)&&!n)throw Error(nxErr);
+   if(!WORDS.includes(key)&&reverseError)throw Error(reverseError);
+   let value=express(key,x,n);need(value.length<=100000,"输出超过 100000 字符。");
+   const q=readSource(key,value);
+   need(eq(x,q.x)&&(!q.n||eq(q.n,n)),"回译后与原式不一致，已拦截。");
+   if(key===m&&key==='yy')need(eq(simpleSeq(input),simpleSeq(value)),"没有还原到原来的 0-Y 序列。");
+   if(key===m&&key==='y1')need(eq(simpleSeq(input),simpleSeq(value)),"没有还原到原来的 1-Y 序列。");
+   if(key===m&&key==='bms')need(bmsSame(bmsParse(standardText(input)),bmsParse(value)),"没有还原到原来的 BMS。");
+   entries[key]={state:'ok',value};
+   if(value.length<1800&&(key==='b'||key==='n'))try{
+    ticks=0;
+    let pretty=key==='b'?prettyB(x):prettyN(n);
+    if(pretty.length<=3000){
+     let verify=readSource(key,pretty);
+     if(eq(x,verify.x)&&(!verify.n||eq(verify.n,n)))entries[key].pretty=pretty
+    }
+   }catch{}
+  }catch(e){entries[key]={state:'warn',detail:cleanError(e)}}
+ }
+ need(entries[m].state==='ok',"原式没有通过重新编码检查。"+(entries[m].detail||''));
+ return {type,entries}
+}
+function selfCheck(){
+ const cases=[
+  ['b','0',{yy:'∅',ss:'∅',hyd:'0',m:'0',t:'∅'}],
+  ['ss','0',{b:'1',m:'1',lp:'1',hs:'0',t:'0',n:'ψ(0)'}],
+  ['m','ω',{b:'ω',n:'ψ(ψ[ψ(0)](0))',t:'0,1',hp:'1,2'}],
+  ['t','0,1,0,1',{b:'ω×2',hs:'0,1,0,0,1',ss:'0,1,0,0,1'}],
+  ['ph','φ(2)',{b:'ψ(2)',ss:'0,1,0,1',lp:'1,2,2',t:'0,1,1'}],
+  ['b','ω^ω',{hs:'0,1,1',ss:'0,1,1',hp:'1,2,3',t:'0,2'}],
+  ['hyd','p1(p2(0))',{b:'ψ(Ω)',m:'ψ(0)',lp:'1,3',hp:'1,3',yy:'1,3',hs:'0,1,2',ss:'0,1,1,2',ph:'φ(1,0)',t:'0,(0,1)'}],
+  ['n','ψ(Ω[ω])',{b:'ψ(Ω)',m:'ψ(0)'}],
+  ['b','ψ(Ω·2)',{m:'ψ(1)',lp:'1,3,3',ph:'φ(1,1)'}],
+  ['lp','1,4',{b:'ψ(ψ_1(Ω))',m:'ψ(Ω)',yy:'1,3,5',hp:'1,3,5',hs:'0,1,2,1,2',ss:'0,1,1,2,1,2',t:'0,(0,1,1)',ph:'φ(2,0)'}],
+  ['lp','1,3,5,4,6,5',{yy:'1,3,4,6,5'}],
+  ['hs','0,1,2,2',{ph:'φ(ω,0)',lp:null,yy:'1,3,5,6'}],
+  ['b','ψ(Ω^Ω)',{ph:'φ(1,0,0)',hs:null,t:null,ss:'0,1,2',yy:'1,3,5,7'}],
+  ['ph','φ(1@ω)',{yy:'1,3,5,7,8'}],
+  ['hp','1,4',{b:'ψ(Ω_2)',ph:null,yy:'1,3,6',m:'ψ(ψ[1](0))',hyd:'p1(p2(p3(0)))',ss:'0,1,2,0,1,1,2'}],
+  ['yy','1,3,6,3,6',{hp:'1,4,3,6'}],
+  ['yy','1,4',{b:'ψ(Ω_{ω})',ss:'0,1,2,2,3',hp:null,hyd:null}],
+  ['ss','0,1,2,3',{b:'ψ(Ω_{Ω})',yy:'1,4,7,9'}],
+  ['m','ψ(Ω[Ω[Ω]])',{yy:'1,4,7,9,4,7,9',ss:'0,1,2,3,4'}],
+  ['m','ψ(ω{ψ[3](Ω[3])·3})',{}],
+  ['b','ω^{2}2',{b:'ψ(2)×2',yy:'1,2,2,1,2,2'}],
+  ['b','ψ(Ω_{Ω_{ω+1}})',{yy:'1,4,7,9,4,6,10,14,17'}],
+  ['yy','1,4,7,9,4,6,10,14,16,13,18,23,26',false],
+  ['yy','1,4,7,9,5',false],['lp','1,3,4,6,4',false],['b','1+ω',false],['b','ψ(ψ(Ω))',false],
+  ['hyd','p1(p3(0))',false],['hp','1,1,2',false],['n','ψ(ψ(Ω))',false],['t','0,(1)',false],['ss','0,2',false],['hs','0,0,1',false],
+  ['bms','∅',{b:'0',yy:'∅'}],
+  ['bms','(0)',{b:'1',yy:'1',hs:'0',ss:'0',t:'0'}],
+  ['bms','(0)(1,1)',{b:'ψ(Ω)',m:'ψ(0)',yy:'1,3',hp:'1,3',ss:'0,1,1,2',t:'0,(0,1)',hs:'0,1,2'}],
+  ['bms','(0,0)(1,1)',{bms:'(0)(1,1)',yy:'1,3'}],
+  ['bms','(0)(1,1)(2,2)',{b:'ψ(Ω_2)',yy:'1,3,6',hp:'1,4',ss:'0,1,2,0,1,1,2'}],
+  ['bms','(0)(1,1,1)(2,1,1)(3,1)',{b:'ψ(Ω_{Ω})',m:'ψ(Ω[Ω])',yy:'1,4,7,9',ss:'0,1,2,3'}],
+  ['bms','(0)(1,1)(2,1)(3,1)',{bms:'(0)(1,1)(2,1)(3,1)',yy:'1,3,5,7',ss:'0,1,2',ph:'φ(1,0,0)'}],
+  ['yy','1,3,6',{bms:'(0)(1,1)(2,2)'}],['b','ψ(Ω^2)',{bms:'(0)(1,1)(2,1)'}],
+  ['y1','1,2',{b:'ω',yy:'1,2',hp:'1,2',t:'0,1'}],
+  ['y1','1,2,4',{b:'ψ(Ω)',yy:'1,3',hp:'1,3',t:'0,(0,1)'}],
+  ['y1','1,2,4,6,8',{b:'ψ(ψ_1(ψ_1(Ω)))',yy:'1,3,5,7',ph:'φ(1,0,0)',hp:'1,3,5,7',ss:'0,1,2'}],
+  ['y1','1,2,4,7',{b:'ψ(Ω_2)',yy:'1,3,6',bms:'(0)(1,1)(2,2)',hp:'1,4'}],
+  ['y1','1,2,4,8',{b:'ψ(Ω_{ω})',yy:'1,4'}],
+  ['yy','1,3,5,7',{y1:'1,2,4,6,8'}],
+  ['y1','1,3',false],['y1','1,2,5',false],
+  ['bms','(1,1)(2,2)',false],['bms','(0)(1,2)',false],['bms','(0)(2)',false],['bms','(0)(1,1,1)(2,1,1)(3,1)(2)',false],['bms','(0,1)',false]
+];
+ let fail=[],checks=0;
+ for(let [k,s,ref] of cases){
+  let name=k+' '+s;
+  try{
+   let {entries}=translate(k,s);
+   if(!ref){fail.push(name);continue}
+   for(let m of modes){
+    let a=entries[m];
+    if(a.state==='ok'){
+     checks++;if(!eq(readSource(m,a.value).x,readSource(k,s).x))fail.push(name+' → '+m)
+    }
+    if(a.state==='warn'||m in ref&&(ref[m]===null?a.state!=='limit':ref[m]!==a.value))fail.push(name+' → '+m)
+   }
+  }catch(e){if(ref)fail.push(name+' '+cleanError(e))}
+ }
+ return {total:cases.length,fail,checks}
+}
+// Enumerate ordered normal forests by the number of ψ nodes.
+// A nonempty forest consists of an index, an argument and the remaining forest.
+function smallTerms(emit){
+ const cache=[[Z]];
+ function terms(size,countable=false){
+  if(!countable&&cache[size])return cache[size];
+  if(!size)return [Z];
+  const a=[];
+  for(let i=0;i<(countable?1:size);i++){
+   for(let j=0;i+j<size;j++){
+    for(let u of terms(i))for(let v of terms(j)){
+     if(!closed(v,u,v))continue;
+     let root=[u,v];
+     for(let tail of terms(size-1-i-j)){
+      if(!tail.length||!lt(root,tail[0]))a.push([root,...tail])
+     }
+    }
+   }
+  }
+  if(!countable)cache[size]=a;
+  return a
+ }
+ let total=0,checks=0,limits=0,failures=0,first='';
+ for(let size=0;size<=9;size++){
+  ticks=0;
+  for(let q of terms(size,true)){
+   ticks=0;let s=printB(q),m='b';
+   try{
+    need(eq(readSource('b',s).x,q),'原式输出后结构改变。');
+    let {entries}=translate('b',s);
+    for(m of modes){
+     ticks=0;
+     let a=entries[m],cap=caps[m];
+     if(cap&&!lt(q,cap[0])){need(a.state==='limit','上界判断不一致。');limits++;continue}
+     need(a.state==='ok',a.detail);
+     need(eq(readSource(m,a.value).x,q),'回译与原式不一致。');checks++
+    }
+   }catch(e){
+    failures++;
+    if(!first)first=s+' → '+m+'　'+cleanError(e)
+   }
+   total++;
+   if(!(total%160))emit({total,size,checks,limits,failures,first})
+  }
+ }
+ emit({total,size:9,checks,limits,failures,first,done:true})
+}
+
+</script>
+<script>
+(()=>{
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s)), el=id=>document.getElementById(id);
+const html=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const glyphs={
+ history:'<path d="M3.6 11a8.6 8.6 0 1 1 1.8 6M3 5v6h5M12 7v5l3 2"/>',
+ book:'<path d="M12 6C9 4 6 4 2 4.7v14c3.5-.8 6.7-.7 10 1.2 3.4-1.9 6.5-2 10-1.2v-14C18 4 15 4 12 6v14"/>',
+ moon:'<path d="M20.5 14.5a9 9 0 0 1-11-11A9 9 0 1 0 20.5 14.5Z"/>',
+ sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5"/>',
+ info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.7v.2"/>',
+ down:'<path d="m6 9 6 6 6-6"/>',right:'<path d="m9 6 6 6-6 6"/>',close:'<path d="M5.5 5.5l13 13m0-13-13 13"/>',
+ swap:'<path d="M3 7h17m-4-4 4 4-4 4M21 17H4m4 4-4-4 4-4"/>',
+ shield:'<path d="M12 2C8 5 5 5 4 5v6c0 4.7 3 8.4 8 11 5-2.6 8-6.3 8-11V5c-1 0-4 0-8-3ZM8.8 12l2.2 2.2 4.6-5"/>',
+ copy:'<rect x="8" y="8" width="12" height="13" rx="2.1"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h.5"/>',
+ save:'<path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>',
+ use:'<path d="M4 9h10a6 6 0 0 1 6 6v3M9 4 4 9l5 5"/>',
+ check:'<circle cx="12" cy="12" r="9"/><path d="m8 12 2.6 2.6 5.7-5.8"/>',
+ warn:'<path d="M10.1 4a2.2 2.2 0 0 1 3.8 0l8 14a2 2 0 0 1-1.9 3H4a2 2 0 0 1-1.9-3Z M12 9v4m0 3v.2"/>',
+ lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/>',
+ stop:'<rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/>'
+};
+const icon=n=>'<svg viewBox="0 0 24 24" class="ic" aria-hidden="true">'+glyphs[n]+'</svg>';
+$$('i[data-i]').forEach(i=>i.outerHTML=icon(i.dataset.i));
+function orbit(){
+ let routes='';
+ for(let j=0;j<39;j++){
+  let u=j/38,paths=[];
+  for(let i=0;i<=250;i++){
+   let t=2*Math.PI*i/250;
+   let x=285+(166+35*Math.cos(Math.PI*u))*Math.cos(t)+31*(2*u-1)*Math.sin(t);
+   let y=75+(39+19*Math.sin(Math.PI*u))*Math.sin(2*t+.83*(u-.5))-14*Math.cos(t)+9*(u-.5);
+   paths.push((i?'L':'M')+x.toFixed(1)+','+y.toFixed(1))
+  }
+  routes+='<path d="'+paths.join('')+'Z" opacity="'+(.26+.27*Math.abs(u-.5))+'"/>'
+ }
+ el('orbit').innerHTML='<g fill="none" stroke="currentColor" stroke-width=".84">'+routes+'</g>'
+}
+orbit();
+const desc={
+ b:['BOCF','Analyzer','ψ(Ω^2)','用 ψ_2(0) 指定下标，Ω^2 表示幂。也可用 p、W、w 分别输入 ψ、Ω、ω。','外层 ψ 的下标默认为 0。可用 ψ_{ω+1}(0) 和 Ω_{ω+1} 表示相同的基数。复合下标请加花括号。ψ(0) 表示 1，ψ(Ω) 表示 ε₀。'],
+ m:['MOCF','NER','ψ(Ω)','下标用方括号，ω{…} 表示幂。这里 ψ(0) 表示 ε₀。','使用 NER 的方括号下标和显式 ω 幂。ψ[1](0) 可出现在参数中，ψ(ψ[1](0)) 表示 BHO。Ω[2] 与 Ω·2 不同。'],
+ ph:['BHO φ','NER','φ(2,0)','普通参数用逗号分隔。用 @ 写地址，例如 φ(1@ω)。','支持 φ(1,0)、φ(1,0,0)、φ(1@ω) 以及带括号的嵌套地址。可用 f 输入 φ。数字紧接右括号时作为右乘系数。'],
+ n:['NOCF','NER','ψ(ψ[ψ(0)](0))','按 NER 输入嵌套 ψ，方括号内是下标。ψ(0) 表示 1。','原文保留 NER 的逐层 ψ 写法。排版时用 1、ω、Ω 等缩写。Ω[ω] 表示下标为 ω 的基数。输入算术简写时，加法和乘法只对可数项开放。'],
+ hyd:['PSS Hydra','','p1(p2(0))','用 p1、p2 等表示从 1 开始的层号。并列项用 + 连接。','允许 ψ^H_1(ψ^H_2(0)) 和 p1(p2) 两种写法。p2 等于 p2(0)。输出保留标准式所需的中间层。'],
+ yy:['0-Y','','1,3,6','从 1 开始，用逗号或空格分隔。空序列 ∅ 表示 0。','按山脉展开检查前缀。1,4 表示 BO，1,4,7,9 表示 BOCF 的 ψ(Ω_Ω)。严格排除 EBO 边界 1,4,7,9,5。'],
+ y1:['Y sequence','NER','1,2,4,6,8','从 1 开始，用逗号或空格分隔。空序列 ∅ 表示 0。','按 NER 的 1-Y ⇄ 0-Y 三角化互译读写：1-Y 是三角山脉的第一行，与 0-Y 一一对应。1,2 表示 ω，1,2,4 表示 ε₀，1,2,4,6 表示 ζ₀，1,2,4,6,8 表示 Γ₀，1,2,4,7 表示 BHO。'],
+ hp:['HPrSS','','1,4','从 1 开始，用逗号或空格分隔。这里 1,4 表示 BHO。','按相对高度恢复 ψ 层号，逐个检查子项的顺序和闭包。相同的数字串在其他体系中可能有不同含义。'],
+ lp:['LPrSS','Analyzer','1,4','从 1 开始，用逗号或空格分隔。这里 1,4 表示 ζ₀。','按复制规则限制下一项，并检查压缩后的序列能否精确恢复。1,3 表示 ε₀，1,4 表示 φ(2,0)。'],
+ hs:['HSS','单行 BHM','0,1,2','从 0 开始。可输入 0,1,2 或 (0)(1)(2)。∅ 表示 0，单个 0 表示 1。','单行 BHM 使用自身的坏根规则。内部下标也按可数序列解码。0,1,2 表示 ε₀。'],
+ ss:['SSS','单行 BSM','0,1,2','从 0 开始。可输入 0,1,2 或 (0)(1)(2)。∅ 表示 0，单个 0 表示 1。','单行 BSM 使用自身的坏根规则。0,1,1,2 表示 ε₀，0,1,2 表示 Γ₀。'],
+ t:['T-1-Y','NER','0,(0,1)','只给内部子序列加括号，最外层不加。空序列 ∅ 表示 0。','按 NER 的 T(−1)-Y 读写。数字 n 缩写一个含 n 个零的子序列，0 表示一个空项。0,1 表示 ω，0,(0,1) 表示 ε₀。'],
+ bms:['BMS','NER','(0)(1,1)(2,2)','从 (0) 开始，每列写在一对括号里；零矩阵写作 ∅，列内的 0 可省略。','把 BMS 读成它的山脉，取第一行高度即为 0-Y 序列，因此只接受与 0-Y 一一对应的标准式。(0)(1,1) 表示 ε₀，(0)(1,1)(2,2) 表示 BHO，(0)(1,1,1)(2,1,1)(3,1) 表示 ψ(Ω_Ω)。行数不限，上界与 0-Y 相同。']
+};
+const name=k=>desc[k][0], label=k=>name(k)+(desc[k][1]?'  ·  '+desc[k][1]:''), isSeq=k=>modes.indexOf(k)>=5;
+const source=el('which'),input=el('input'),rows=el('rows'),stat=el('stat'),go=el('go'),box=el('dialog');
+const examples=[['ω²','ω^2'],['ε₀','ψ(Ω)'],['ζ₀','ψ(Ω^2)'],['φ(ω,0)','ψ(Ω^ω)'],['Γ₀','ψ(Ω^Ω)'],['BHO','ψ(Ω_2)'],['BO','ψ(Ω_ω)'],['ψ(Ω_Ω)','ψ(Ω_Ω)']];
+let tab='all',format='math',current=null,log=[],toastTimer,active=null,worker=null,url='',workerDisabled=false,waitTimer;
+let theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+function setTheme(){
+ document.documentElement.dataset.theme=theme;
+ let t=el('theme');t.innerHTML=icon(theme==='dark'?'sun':'moon');
+ t.title=theme==='dark'?'切换为浅色':'切换为深色';t.setAttribute('aria-label',t.title)
+}
+setTheme();el('theme').onclick=()=>{theme=theme==='dark'?'light':'dark';setTheme()};
+function toast(s){let t=el('toast');t.textContent=s;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,2400)}
+function mathHTML(k,s){
+ if(k==='bms')return html(s);
+ if(isSeq(k))return html(s).replace(/,/g,', ');
+ s=html(s);
+ if(k==='hyd')return s.replace(/p(\d+)/g,'ψ<sup>H</sup><sub>$1</sub>');
+ let stack=[];
+ return s.replace(/_(\d+)|_\{|\^\{|ω\{|\[|\]|\}/g,(p,d)=>{
+  if(d)return '<sub>'+d+'</sub>';
+  if(p==='}'||p===']')return '</'+stack.pop()+'>';
+  let tag=p==='^{'||p==='ω{'?'sup':'sub';stack.push(tag);return (p==='ω{'?'ω':'')+'<'+tag+'>'
+ }).replace(/\+/g,' + ').replace(/·/g,' · ')
+
+}
+function pickSource(){
+ const k=source.value;el('hint').textContent=desc[k][3];input.placeholder='例如 '+desc[k][2];
+ let list=({b:['ψ','Ω','ω','_','^','(',')','+','·'],m:['ψ','Ω','ω','[',']','{','}','+','·'],ph:['φ','ω','(',')',',','@',';','+','·'],n:['ψ','Ω','ω','[',']','(',')','0','1'],hyd:['p1','p2','p3','(',')','+','0'],t:['0','1','2',',','(',')','∅'],bms:['(',')',',','0','1','2','3']})[k]||((k==='ss'||k==='hs')?['0','1','2','3','4','5',',','∅']:['1','2','3','4','5','6',',','∅']);
+ el('keys').innerHTML=list.map(t=>'<button type="button" data-insert="'+t+'" aria-label="插入 '+t+'">'+t+'</button>').join('');
+}
+el('keys').onmousedown=e=>e.preventDefault();
+el('keys').onclick=e=>{
+ let key=e.target.closest('[data-insert]');if(!key)return;
+ let a=input.selectionStart,b=input.selectionEnd,c=key.dataset.insert;
+ input.focus();input.setRangeText(c,a,b,'end');dirty()
+};
+source.innerHTML=['函数式','序列'].map((g,i)=>'<optgroup label="'+g+'">'+modes.filter(k=>isSeq(k)===!!i).map(k=>'<option value="'+k+'">'+label(k)+'</option>').join('')+'</optgroup>').join('');
+source.value='b';pickSource();
+el('cases').innerHTML=examples.map(([s,x],i)=>'<button data-ex="'+i+'" title="载入 '+s+'">'+'<span>'+mathHTML('b',s.replace('_Ω','_{Ω}'))+'</span>'+'</button>').join('');
+el('cases').onclick=e=>{
+ let b=e.target.closest('[data-ex]');if(!b)return;
+ let x=examples[+b.dataset.ex][1],k=source.value;
+ if(k!=='b'){
+  let t=translate('b',x).entries[k];
+  if(t.state==='ok')x=t.value;else{k='b';toast('此例超出所选体系，已切换到 BOCF')}
+ }
+ load(k,x,true)
+};
+// Separate flags for correspondences where a community comparison disagrees.
+// These pairs do not enter the translation algorithms.
+const disagreements=[
+ ['0,1,2,0,1,2,0,1,1,2,1,1,2','0,1,2,0,1,2,0,1,1,2,1,2','ψ(Ω[2]^Ω+Ω[2])'],
+ ['0,1,2,1,2,2,1,2,1,2,2','0,1,2,1,2,2,1,2,2','ψ(Ω[2]^(Ω+2))'],
+ ['0,1,2,1,2,2,1,2,2','0,1,2,1,2,2,2','ψ(Ω[2]^(Ω+ω))'],
+ ['0,1,2,1,2,3,1,2,1,2,3','0,1,2,1,2,3,1,2,2,1,2,3','ψ(Ω[2]^(Ω·3))'],
+];
+const disputed=new Set(disagreements.flatMap(r=>r.slice(0,2)));
+// The Analyzer comparison file is used here only for regression review.
+const sheetRefs=[[42,"ψ(Ω+ψ(Ω+ψ(Ω))+ψ(Ω)*2)","ψ(0)^{ψ(0)*2}"],[44,"ψ(Ω+ψ(Ω+ψ(Ω+1)))","ψ(0)^{ψ(0)*ω}"],[45,"ψ(Ω+ψ(Ω+ψ(Ω+2)))","ψ(0)^{ψ(0)^2}"],[46,"ψ(Ω+ψ(Ω+ψ(Ω+ψ(1))))","ψ(0)^{ψ(0)^ω}"],[55,"ψ(Ω*2+ψ(Ω+ψ(Ω)))","ψ(1)*ψ(0)^2"],[124,"ψ(Ω^2*2+Ω*ψ(Ω^2))","ψ(Ω*2+ψ(Ω+ψ(Ω)))"],[280,"ψ(Ω^{Ω^2*ψ(Ω^2)})","ψ(Ω^{Ω^2*ψ(Ω^2)})"],[290,"ψ(Ω^{Ω^ω+Ω})","ψ(Ω^{Ω^ω+1})"],[308,"ψ(Ω^{Ω^{Ω+ψ(Ω)}})","ψ(Ω^{Ω^{Ω+ψ(Ω)}})"],[309,"ψ(Ω^{Ω^{Ω+ψ(Ω^2)}})","ψ(Ω^{Ω^{Ω+ψ(Ω^2)}})"],[424,"ψ(Ω_4+Ω_2*ψ_1(Ω_4))","ψ(ψ_3(0)+ψ_1(ψ_3(0)))"],[426,"ψ(Ω_4+Ω_3*ψ_2(Ω_4))","ψ(ψ_3(0)+ψ_2(ψ_3(0)))"],[1084,"ψ(Ω_(Ω*2)+ψ_(Ω)(Ω_(Ω*2)+Ω_(Ω)*2))","ψ(Ω_{Ω*2}+ψ_Ω(Ω_{Ω*2})*Ω_Ω*2)"],[1159,"ψ(Ω_(Ω_(ω+1)))","ψ(Ω_{Ω_ω+1})"],[1235,"ψ(Ω_4^2+Ω_3*ψ_1(Ω_3))","ψ(Ω_{4}+ψ_{2}(Ω_{4}+ψ_{1}(Ω_{3})))"]];
+const sheetMap=new Map();
+for(const [line,s,m] of sheetRefs){
+ for(const [key,term] of [['b',s],['m',m]]){
+  try{let {x}=readSource(key,term);sheetMap.set(printB(x).replace(/·/g,'×'),line)}catch{}
+ }
+}
+function sheetLine(){return current&&sheetMap.get(current.entries.b.value)}
+function showSheet(){
+ let focus=sheetLine(),order=sheetRefs.slice().sort((a,b)=>Number(b[0]===focus)-Number(a[0]===focus));
+ let body=order.map(([i,s,m])=>{
+  let output=mString(readSource('b',s).x);
+  return '<section><h3>第 '+i+' 行</h3><p>BOCF　<code>'+html(s)+'</code></p><p>按 NER 记号换算　<code>'+html(output)+'</code></p><p>参考表右式　<code>'+html(m)+'</code></p><button class="shortbtn" data-fromsheet="'+i+'">载入 BOCF '+icon('use')+'</button></section>'
+ }).join('');
+ modal('BOCF 与 MOCF 的对照记录','<p>对照 '+link('Analyzer 仓库的 BOCF 与 MOCF 参考表','https://github.com/0i00000000a7/analyzer/blob/main/bocf%20vs%20mocf.csv')+'，在能够解析的 1,184 对可数项中，1,169 对结构一致。其余 15 对列在下方，行号包含表头。另有 72 对顶层不可数，1 对未通过 BOCF 闭包检查。</p><p>这里把表中的右式按 NER 的 MOCF 含义读取。两套记号中的 ψ(0) 分别为 1 和 ε₀，直接照抄含 ψ 的下标或指数可能改变序数。表格不参与计算，这些差异也不能直接判定哪一方正确。</p>'+body);
+ $$('[data-fromsheet]').forEach(b=>b.onclick=()=>{let [,s]=sheetRefs.find(q=>q[0]===+b.dataset.fromsheet);box.close();tab='all';load('b',s,true)})
+}
+
+function disputedNow(){return current&&disputed.has(current.entries.ss.value)}
+const wordWarn='此处的 NOCF 与 MOCF 对应和社区表不同，仍待独立核实。';
+function switchbuttons(){
+ for(let el of $$('[data-filter],[data-view]')){
+  let yes=el.dataset.filter===tab||el.dataset.view===format;
+  el.classList.toggle('on',yes);el.setAttribute('aria-pressed',yes)
+ }
+}
+function choices(){
+ $$('[data-ex]').forEach(b=>{
+  let yes=!!current&&(current.type===examples[+b.dataset.ex][0]||(b.dataset.ex==='0'&&current.entries.b.value==='ψ(2)'));
+  b.classList.toggle('chosen',yes);b.setAttribute('aria-pressed',yes)
+ })
+}
+function writeRows(){
+ switchbuttons();if(!current)return;
+ let head=disputedNow()?'<button class="important" id="flagged">'+icon('warn')+wordWarn+' 查看对照 '+icon('right')+'</button>':'';
+ if(sheetLine())head+='<button class="important" id="sheetFlag">'+icon('info')+'与 Analyzer 参考表第 '+sheetLine()+' 行的对应不同。查看对照 '+icon('right')+'</button>';
+ rows.innerHTML=head+modes.filter(k=>tab==='all'||(tab==='seq')===isSeq(k)).map(k=>{
+  let r=current.entries[k],ok=r.state==='ok',here=current.k===k,raw=format==='raw'||ok&&r.value.length>3500;
+  let value=ok?r.value:r.detail;
+  let classes='expr'+(isSeq(k)?' seq':k==='hyd'?' hdr':'')+(raw?' raw':'')+(value.length>70?' long':'');
+  let content=ok&&!raw?mathHTML(k,r.pretty||value):html(value);
+  let tools=ok?['use','copy'].map(a=>{
+   let attr=(a==='use'?'用作输入 · ':'复制原文 · ')+name(k);
+   return '<button class="square" data-action="'+a+'" title="'+attr+'" aria-label="'+attr+'">'+icon(a)+'</button>'
+  }).join(''):'<span class="unsup">'+icon(r.state==='warn'?'warn':'lock')+'</span>';
+  return '<div class="item '+r.state+(here?' source':'')+'" data-k="'+k+'"><div class="sys" title="'+label(k)+'">'+name(k)+(here?'<span class="tag">输入</span>':'')+'</div><div class="'+classes+'">'+content+'</div><div class="toolset">'+tools+'</div></div>'
+ }).join('');
+ if(el('flagged'))el('flagged').onclick=showDisputes;
+ if(el('sheetFlag'))el('sheetFlag').onclick=showSheet;
+}
+function stats(){
+ const count=Object.values(current.entries).filter(r=>r.state==='ok').length;
+ const warns=Object.values(current.entries).filter(r=>r.state==='warn').length;
+ const caption=warns||disputedNow()||sheetLine()?'review':'';
+ el('idName').textContent=['后继序数','极限序数'].includes(current.type)?'':current.type;
+ stat.className=caption;
+ stat.innerHTML=icon(caption?'warn':'check')+count+(count===modes.length?' 项回译一致':' / '+modes.length+' 项回译一致');
+ stat.title=current.type+' · 查看本次检查';
+ el('copyall').disabled=el('download').disabled=false;
+ choices();writeRows()
+}
+function blank(hint,body,ic='swap'){
+ current=null;el('idName').textContent='';choices();switchbuttons();
+ rows.innerHTML='<div class="empty">'+icon(ic)+'<b>'+html(hint)+'</b>'+html(body)+'</div>';
+ stat.className='dim';stat.title='查看检查方法';stat.textContent=active?'正在计算':'等待输入';
+ el('copyall').disabled=el('download').disabled=true
+}
+function errorMsg(msg=''){
+ el('error').hidden=!msg;el('error').textContent=msg;
+ input.setAttribute('aria-invalid',!!msg)
+}
+function busy(set){
+ go.classList.toggle('busy',set);go.innerHTML=set?icon('stop')+'停止计算':icon('swap')+'开始互译';
+ go.title=set?'停止本次计算':'开始互译（Ctrl + Enter）';
+ el('result').setAttribute('aria-busy',set)
+}
+function stop(){
+ if(!active)return;
+ active=null;clearTimeout(waitTimer);if(worker)worker.terminate();worker=null;busy(false)
+}
+function dirty(){
+ stop();errorMsg();
+ blank(input.value.trim()?'表达式已更改':'等待输入','点击“开始互译”，或按 Ctrl + Enter。')
+}
+function scrollToPart(e){
+ let p=e.getBoundingClientRect();
+ if(p.top>window.innerHeight*.56||p.top<-18)e.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+}
+function finish(job,data){
+ if(job!==active)return;clearTimeout(waitTimer);active=null;busy(false);
+ if(data.error){errorMsg(data.error);blank('没有生成结果','请核对输入体系和表达式。','warn');return}
+ current={...data,...job};
+ log=log.filter(z=>!(z.k===job.k&&z.s===job.s));log.unshift({k:job.k,s:job.s,type:current.type});log.length=Math.min(log.length,20);
+ stats();
+ if(job.scroll&&matchMedia('(max-width:710px)').matches){input.blur();scrollToPart(el('result'))}
+}
+function inlineRun(job){
+ setTimeout(()=>{if(job!==active)return;try{finish(job,translate(job.k,job.s))}catch(e){finish(job,{error:cleanError(e)})}},5)
+}
+function run(scroll=true){
+ stop();errorMsg();let job={s:input.value.trim(),k:source.value,scroll};
+ if(!job.s){dirty();errorMsg('请先输入表达式，或选择一个常用序数。');input.focus();return}
+ active=job;
+ busy(true);blank('正在转换','逐项检查输出能否还原原式。');
+ if(workerDisabled){inlineRun(job);return}
+ try{
+  if(!url){
+   const script=el('engine').textContent+'\nself.onmessage=function(ev){const x=ev.data;try{self.postMessage(translate(x.k,x.s))}catch(e){self.postMessage({error:cleanError(e)})}}';
+   url=URL.createObjectURL(new Blob([script],{type:'text/javascript'}))
+  }
+  if(!worker)worker=new Worker(url);
+  worker.onmessage=e=>finish(job,e.data);
+  worker.onerror=e=>{if(job!==active)return;e.preventDefault();worker.terminate();worker=null;workerDisabled=true;inlineRun(job)};
+  worker.postMessage(job);
+  waitTimer=setTimeout(()=>{if(job!==active)return;stop();blank('已停止计算','表达式较大，本次未能在 30 秒内完成检查。','warn');errorMsg('计算超时。请尝试更短的表达式。')},30000)
+ }catch{workerDisabled=true;inlineRun(job)}
+}
+function load(k,s,scroll=false){
+ stop();source.value=k;pickSource();input.value=s;input.scrollTop=0;run(scroll)
+}
+go.onclick=()=>{if(active){stop();blank('计算已停止','可编辑原式后重新互译。')}else run()};
+input.addEventListener('input',dirty);
+input.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();run()}});
+el('clear').onclick=()=>{input.value='';dirty();input.focus()};
+source.onchange=()=>{
+ pickSource();dirty();input.focus({preventScroll:true});input.select()
+};
+$$('[data-filter]').forEach(t=>t.onclick=()=>{tab=t.dataset.filter;writeRows()});
+$$('[data-view]').forEach(t=>t.onclick=()=>{format=t.dataset.view;writeRows()});
+rows.onclick=e=>{
+ let b=e.target.closest('[data-action]');if(!b||!current)return;
+ let k=b.closest('.item').dataset.k,s=current.entries[k].value;
+ if(b.dataset.action==='use'){
+  load(k,s);scrollToPart($('.form'));input.focus({preventScroll:true});input.select();return
+ }
+ copy(s,name(k)+' 原文已复制',b)
+};
+function exportText(only=false){
+ if(!current)return '';
+ let lines=only?[]:['Ordinal   |   0 ≤ α < EBO','输入体系  '+label(current.k),'输入原文  '+current.s,'序数  '+current.type,''];
+ if(disputedNow())lines.push('注意  '+wordWarn);
+ if(sheetLine())lines.push('注意  与 Analyzer 参考表第 '+sheetLine()+' 行的对应不同。');
+ for(let k of modes){
+  let r=current.entries[k];if(only&&r.state!=='ok')continue;
+  lines.push(name(k)+'\t'+(r.value??'['+r.detail+']'))
+ }
+ return lines.join('\n')
+}
+async function copy(s,message,b){
+ let ok=false;
+ try{await navigator.clipboard.writeText(s);ok=true}catch{
+  let t=document.createElement('textarea');t.value=s;t.setAttribute('readonly','');t.style.cssText='position:fixed;top:0;left:0;opacity:0';
+  document.body.append(t);t.select();try{ok=document.execCommand('copy')}catch{}t.remove()
+ }
+ if(!ok){modal('复制原文','<p>当前浏览器限制了剪贴板访问，可长按或全选以下内容。</p><textarea id="manual" readonly></textarea>');el('manual').value=s;el('manual').select();return}
+ if(b&&b.isConnected){let svg=b.querySelector('svg');if(svg){svg.outerHTML=icon('check');setTimeout(()=>{if(b.isConnected)b.querySelector('svg').outerHTML=icon('copy')},1250)}}
+ toast(message)
+}
+el('copyall').onclick=()=>copy(exportText(true),'已复制全部可用原文',el('copyall'));
+el('download').onclick=()=>{
+ let a=document.createElement('a'),href=URL.createObjectURL(new Blob(['\ufeff',exportText()],{type:'text/plain;charset=utf-8'}));
+ a.href=href;a.download='Ordinal-'+name(current.k).replaceAll(' ','-')+'.txt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),3000)
+};
+let checker=null,checkerUrl=null;
+function stopChecker(){
+ if(checker)checker.terminate();checker=null;
+ if(checkerUrl)URL.revokeObjectURL(checkerUrl);checkerUrl=null
+}
+box.addEventListener('close',stopChecker);
+function deepCheck(){
+ const btn=el('deep'),z=el('deepResult');
+ const done=()=>{stopChecker();btn.innerHTML=icon('check')+'重新穷举'};
+ if(checker){done();z.textContent='已停止。'+z.textContent;return}
+ z.hidden=false;z.className='tip';z.style.color='';z.textContent='正在生成标准式…';
+ btn.innerHTML=icon('stop')+'停止穷举';
+ try{
+  let text=el('engine').textContent+'\ntry{smallTerms(v=>postMessage(v))}catch(e){postMessage({error:cleanError(e)})}';
+  checkerUrl=URL.createObjectURL(new Blob([text],{type:'text/javascript'}));
+  const local=checker=new Worker(checkerUrl);
+  local.onmessage=ev=>{
+   if(checker!==local)return;
+   let d=ev.data;
+   if(d.error){z.textContent=d.error;done();return}
+   if(d.done&&d.total!==15891){z.textContent='枚举数与预期不符，请检查浏览器环境。';done();return}
+   const count=v=>v.toLocaleString('zh-CN');
+   z.textContent=(d.done?(d.failures?'已完成。':'全部通过。'):'已检查 ')+count(d.total)+(d.done?'':' / 15,891')+' 个标准式，'+count(d.checks)+' 项回译一致，'+count(d.limits)+' 项达到或超过对应上界。'+(d.first?'有 '+d.failures+' 个输入未通过。首个异常为 '+d.first:'');
+   if(d.done){z.style.color=d.failures?'var(--err)':'var(--ok)';done()}
+  };
+  local.onerror=e=>{e.preventDefault();if(checker!==local)return;z.textContent='浏览器未能运行后台穷举，可使用上方的快速自检。';done()}
+ }catch{z.textContent='浏览器未能创建后台线程，可使用上方的快速自检。';done()}
+}
+
+function modal(title,s){
+ stopChecker();
+ el('heading').textContent=title;el('inner').innerHTML=s;
+ if(!box.open)box.showModal();el('inner').scrollTop=0;
+ el('close').focus({preventScroll:true});
+ el('inner').querySelectorAll('[data-sample]').forEach(b=>b.onclick=()=>{let k=b.dataset.sample;box.close();tab='all';load(k,desc[k][2],true)});
+ el('inner').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>({info:about,guide:guide,dispute:showDisputes,sheet:showSheet})[b.dataset.open]())
+}
+el('close').onclick=()=>box.close();
+box.onclick=e=>{let r=box.getBoundingClientRect();if(e.target===box&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))box.close()};
+function sampleRow(k){return '<button class="guide-row" data-sample="'+k+'"><b>'+name(k)+'</b><code>'+html(desc[k][2])+'</code>'+icon('use')+'</button>'}
+const link=(name,url)=>'<a target="_blank" rel="noopener noreferrer" href="'+url+'">'+name+'</a>';
+const more='<button data-open="info" class="shortbtn">版本、范围与自检 '+icon('right')+'</button>';
+const compareBtn='<button class="shortbtn" data-open="dispute">查看 4 组存疑对照 '+icon('right')+'</button>';
+const sheetBtn='<button class="shortbtn" data-open="sheet">查看 Analyzer 参考表差异 '+icon('right')+'</button>';
+const method='<p>先解析输入并检查相应的标准式条件。每个可用输出都经过一次重新解析，并与输入的 BOCF 树逐项比较。涉及 NOCF、SSS、HSS 或 T-1-Y 时还检查相应的下标树。回译不一致的项不显示为结果。</p><p>回译一致说明两个方向在本程序内相符。若正反转换采用了同一个错误假设，回译仍可能通过。高阶对应还需独立验证。</p>';
+const rangeText=k=>(caps[k]?.[1]||'EBO');
+el('syntax').onclick=()=>{
+ let k=source.value;modal(label(k)+' 输入规则','<h3>可数项范围　0 ≤ α &lt; '+rangeText(k)+'</h3><p>'+desc[k][3]+'</p><p>'+desc[k][4]+'</p><h3>点击试用</h3>'+sampleRow(k)+(k==='bms'?'<p class="tip">零矩阵写作 ∅。第一列必须全为 0，列内的末尾 0 可省略。山脉超出 0-Y 上界的 BMS 会被拒绝。</p>':isSeq(k)?'<p class="tip">序数 0 用空序列 ∅ 输入。也可写作 []。请留意第一项从 0 还是 1 开始。</p>':'<p class="tip">用半角括号或中文括号均可。加法按非增顺序书写。只接受顶层可数的表达式。</p>')+'<button class="shortbtn" data-open="guide">全部输入示例 '+icon('right')+'</button>')
+};
+function guide(){
+ modal('使用说明','<h3>选择输入体系</h3><p>先选择记号，再输入表达式，点击“开始互译”。也可以按 Ctrl / ⌘ + Enter。切换体系时保留输入原文。若要保持序数不变，点击对应结果的折箭头。</p><p>“排版”用幂、上下标等简写，“原文”保留可粘贴的完整语法。BOCF 和 NOCF 的简写也会重新解析校验。每行的折箭头可把这一行用作输入，双页图标复制原文。导出文本会保留本次输入和每一项的状态。</p><p class="tip">尝试分别用 0-Y、HPrSS 和 LPrSS 读取 <code>1,4</code>。它们依次表示 BO、BHO 和 ζ₀。单行 BHM 和 BSM 中的 <code>0</code> 表示 1，空序列 <code>∅</code> 表示 0。</p><p class="tip">BMS 与 0-Y 共用同一条山脉：<code>(0)(1,1)</code> 和 <code>1,3</code> 表示同一项 ε₀。列末的 0 可以省略，所以 <code>(0)(1,1)</code> 也写作 <code>(0,0)(1,1)</code>。</p><p class="tip">Y sequence 是这条山脉的三角化写法：<code>1,2,4</code> 表示 ε₀，<code>1,2,4,6</code> 表示 ζ₀，<code>1,2,4,6,8</code> 表示 Γ₀，<code>1,2,4,7</code> 表示 BHO。</p><h3>点击示例即可互译</h3>'+modes.map(sampleRow).join('')+'<h3>怎样检查标准式</h3>'+method+more)
+}
+el('help').onclick=guide;
+function about(){
+ let table='<table><thead><tr><th>记号</th><th>版本或约定</th><th>严格上界</th></tr></thead><tbody>'+modes.map(k=>'<tr><td>'+name(k)+'</td><td>'+(desc[k][1]||({hyd:'补层，层号从 1 起',hp:'阶差编码',yy:'山脉展开',y1:'三角化'})[k])+'</td><td>'+rangeText(k)+'</td></tr>').join('')+'</tbody></table>';
+ modal('版本、范围与自检','<p>本页处理 EBO 以前的可数标准项。只在目标体系能表示该序数时输出有限项。下表列出本程序采用的上界，均不含端点。</p>'+table+'<h3>本机自检</h3><p>内置数十组样例，检查标准式、往返、上界和应拒绝的非标准输入。</p><button class="shortbtn" id="verify">'+icon('shield')+'运行自检</button><div id="testResult" role="status" hidden></div><h3>穷举小型标准式</h3><p>枚举含 0 至 9 个 ψ 节点的可数 BOCF 标准式，逐项核对各体系的上界与回译。共 15,891 个输入。计算可随时停止，关闭窗口也会停止。</p><button class="shortbtn" id="deep">'+icon('shield')+'开始穷举</button><div id="deepResult" hidden></div><h3>校验与限制</h3>'+method+'<p>大式受运算和浏览器栈深限制。整数序列最多 1800 项，单项不超过 12000。0-Y 高阶段的逆向搜索最多 650 项，SSS 逐项逆向搜索最多 750 项。超过计算限额的结果会另行提示，不能据此判为非标准式。</p><p>与社区表对照时发现 4 组高阶 NOCF 对应存疑，相关结果会显示提示。</p>'+compareBtn+' '+sheetBtn+'<h3>记号来源</h3><p>'+link('010000000a7 的 Analyzer','https://0i00000000a7.github.io/bms-analyzer-enhanced/')+' · '+link('Analyzer 源码','https://github.com/0i00000000a7/analyzer/tree/main/src/rust/core/src')+'<br>'+link('Notation Explorer Rewritten','https://smilelee-lyx.github.io/ne-rewritten/')+' · '+link('NER 源码','https://github.com/smilelee-lyx/ne-rewritten/tree/master/src/notations')+'</p><p class="tip">程序独立在本机运行。只有点击外部资料链接时才需要联网。</p>');
+ el('deep').onclick=deepCheck;
+ el('verify').onclick=()=>{
+  let result=el('testResult');result.className='tip';result.hidden=false;result.textContent='正在核对样例…';
+  setTimeout(()=>{try{let t=selfCheck();
+   result.textContent=(t.fail.length?'未通过　'+t.fail.join('，'):'全部通过　'+t.total+' 组样例，'+t.checks+' 项输出回译一致。');
+   result.style.color=t.fail.length?'var(--err)':'var(--ok)'
+  }catch(e){result.textContent=cleanError(e)}},10)
+ }
+}
+function showDisputes(){
+ let t=disagreements.map(([a,b,c],i)=>{
+  let s=printN(wordTree(a.split(',').map(Number))),v=translate('ss',a).entries.m.value;
+  return '<section><h3>对照 '+(i+1)+'</h3><p>NOCF 原文　<code>'+html(s)+'</code></p><p>本程序的 MOCF　<code>'+html(v)+'</code></p><p>社区表右式　<code>'+html(c)+'</code></p><button class="shortbtn" data-dispute="'+i+'">载入这一项 '+icon('use')+'</button></section>'
+ }).join('');
+ modal('高阶对应的复核记录','<p>'+link('社区 NOCF 表','https://wiki.googology.top/index.php/NOCF')+' 与本程序有以下 4 处差异。这里列出同一个 NOCF 输入对应的两种写法，已比较解析后的结构。该表独立于 NER。</p>'+t);
+ $$('[data-dispute]').forEach(b=>b.onclick=()=>{let a=disagreements[b.dataset.dispute][0];box.close();tab='all';load('n',printN(wordTree(a.split(',').map(Number))),true)})
+}
+el('about').onclick=about;
+stat.onclick=()=>{
+ if(!current){about();return}
+ let group=s=>modes.filter(k=>current.entries[k].state===s);
+ let ok=group('ok'),limits=group('limit'),warn=group('warn');
+ modal('本次检查','<h3>'+html(current.type)+'　·　'+ok.length+' 项回译一致</h3><p>'+ok.map(name).join('、')+'</p>'+
+ (limits.length?'<h3>已到或超过上界</h3><p>'+limits.map(k=>name(k)+'（'+rangeText(k)+'）').join('、')+'</p>':'')+
+ (warn.length?'<h3>未给出结果</h3>'+warn.map(k=>'<p>'+name(k)+'　'+html(current.entries[k].detail)+'</p>').join(''):'')+
+ (disputedNow()?'<p class="tip">'+wordWarn+'</p>'+compareBtn:'')+(sheetLine()?sheetBtn:'')+'<h3>检查方法</h3>'+method+more)
+};
+el('history').onclick=function historyDialog(){
+ modal('历史记录',log.length?'<p>仅保留此页面最近 20 次成功输入。点击一项即可恢复。</p>'+log.map((q,i)=>'<button class="history" data-id="'+i+'"><b>'+name(q.k)+'</b><span>'+html(q.s)+'</span>'+icon('use')+'</button>').join('')+'<button class="shortbtn" id="forget">清空记录</button>':'<p>本页还没有成功的转换记录。</p>');
+ if(log.length)el('forget').onclick=()=>{log=[];historyDialog()};
+ $$('.history').forEach(b=>b.onclick=()=>{let {k,s}=log[b.dataset.id];box.close();tab='all';load(k,s,true)})
+};
+run(false);
+})();
+
+</script>
+</body>
+</html>

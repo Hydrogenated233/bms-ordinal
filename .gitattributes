@@ -1,0 +1,3 @@
+* text=auto eol=lf
+# The reference verifier checks the original HTML byte for byte.
+ref/EBO-Translator.html -text

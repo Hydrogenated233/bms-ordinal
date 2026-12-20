@@ -21,6 +21,8 @@
     "build": "tsc && node scripts/build.mjs",
     "pretest": "npm run build",
     "test": "node --test test/*.test.mjs",
+    "prestress": "npm run build",
+    "stress": "node --expose-gc scripts/stress.mjs",
     "preverify": "npm run build",
     "verify": "node scripts/verify.mjs",
     "preverify:ocf": "npm run build",

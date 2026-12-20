@@ -11,7 +11,7 @@ const script = runInNewContext(page('bms-ordinal.js') + '\n' + page('worker.js')
 // Execute exactly the source that goes into the playground's Blob worker.
 async function run(code) {
   const messages = []
-  const worker = { postMessage(message) { messages.push(structuredClone(message)) } }
+  const worker = { performance, postMessage(message) { messages.push(structuredClone(message)) } }
   worker.self = worker
   runInNewContext(script, worker)
   await worker.onmessage({ data: code })
@@ -80,11 +80,21 @@ test('Every linked example runs with the published bundle and returns the docume
     mixed: 'true\nψM(0)\nψM(Ω[ψM(0)])',
     json: '[[0, 0], [1, 1]] [[0, 0], [1, 1]]\n"(0,0)(1,1)"\ntrue\ntrue',
     large: 'true\ntrue\nBMS[(0)(1)]*1000000000000000000000000',
+    factory: [
+      '4s 256 重置', '17s ω 重置', '30s ω + 1 重置', '43s ω·2 + 3 重置',
+      '56s ω^(ω + 1) + ω + 3 重置', '69s ε₀ 重置', '82s EBO 重置', '95s 0 1111 重置',
+      '5700 帧，升级 1386 次', '单帧 P99 … ms，最慢 … ms，超预算 … 帧', '离线结算一致，总耗时 … ms',
+    ].join('\n'),
   }
   assert.deepEqual(Object.keys(examples).sort(), Object.keys(expected).sort())
   for (const [id, { code }] of Object.entries(examples)) {
     assert.ok(page('docs.html').includes('href="playground.html#' + id + '"'), id)
-    assert.deepEqual(await run(code), { output: expected[id], done: true }, id)
+    const result = await run(code)
+    if (id === 'factory') {
+      result.output = result.output.replace(/\d+\.\d{2} ms/g, '… ms')
+        .replace(/超预算 \d+ 帧/, '超预算 … 帧').replace(/\d+ ms$/, '… ms')
+    }
+    assert.deepEqual(result, { output: expected[id], done: true }, id)
   }
 })
 

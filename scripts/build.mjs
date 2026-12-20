@@ -1,5 +1,6 @@
 import { build } from 'esbuild'
 import { copyFile, readFile, writeFile } from 'node:fs/promises'
+import { createFactory } from './factory.mjs'
 const common = { entryPoints: ['src/index.ts'], bundle: true, target: 'es2022', keepNames: true }
 await build({ ...common, format: 'esm', outfile: 'dist/index.js' })
 await build({ ...common, format: 'cjs', outfile: 'dist/index.cjs' })
@@ -23,8 +24,9 @@ const snippet = /<code data-example="([a-zA-Z0-9-]+)" data-title="([^"]+)">([^<]
 for (const [, id, title, html] of docs.matchAll(snippet)) {
   if (Object.hasOwn(examples, id)) throw new Error('Duplicate example: ' + id)
   const code = html.replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&')
-  examples[id] = { title, code }
+  // The game stays editable in the sandbox and uses exactly the CLI simulation.
+  examples[id] = { title, code: id === 'factory' ? code + '\n\n' + createFactory.toString() : code }
 }
 if (!examples.start) throw new Error('Missing default playground example')
-const header = '// Generated from docs/docs.html by npm run build.\nconst examples = '
+const header = '// Generated from docs/docs.html and scripts/factory.mjs by npm run build.\nconst examples = '
 await writeFile('docs/examples.js', header + JSON.stringify(examples, null, 2) + '\n')

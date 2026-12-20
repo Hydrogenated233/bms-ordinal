@@ -24,7 +24,7 @@
         <li><a href="#sequences">基本列</a> · <a href="#fs">fs</a> · <a href="#expand">expand</a> · <a href="#setFSOffset">setFSOffset</a> · <a href="#fsOffset">fsOffset</a></li>
         <li><a href="#ocf">BOCF 与 MOCF</a> · <a href="#fromOCF">fromOCF</a> · <a href="#toBOCF">toBOCF</a> · <a href="#toMOCF">toMOCF</a></li>
         <li><a href="#output">输出</a> · <a href="#toBMS">toBMS</a> · <a href="#toCNF">toCNF</a> · <a href="#toParents">toParents</a> · <a href="#toArray">toArray</a> · <a href="#toBigInt">toBigInt</a> · <a href="#toString">toString</a> · <a href="#toJSON">toJSON</a></li>
-        <li><a href="#limits">计算范围</a> · <a href="#references">参考实现</a></li>
+        <li><a href="#limits">计算范围</a> · <a href="#factory">增量游戏压力测试</a> · <a href="#references">参考实现</a></li>
       </ul>
     </nav>
 
@@ -290,6 +290,45 @@ console.log(a.width === 2n * n) // true
 console.log(a.eq(BM4.OMEGA.mul(n))) // true
 a.toBMS()</code></pre>
     <p><a href="playground.html#large">在 Playground 中试用</a></p>
+    <h2 id="factory">增量游戏压力测试</h2>
+    <p>每秒 60 帧，8 条生产线各自累积金币和序数点数。升级价格每级翻倍，每秒用 <code>log(2)</code> 买到最高可负担的等级。每升 3 级，点数产量就提高一个幂次。各线点数用自然和汇总，当前底数下的对数达到 8 时重置并进入下一阶段。</p>
+    <p><a href="playground.html#factory">在 Playground 中运行模拟</a>。编辑框中会附上 <code>createFactory</code> 的完整源码。可修改模拟秒数或生产线数，默认 95 秒跑完一轮。单帧计时只包含游戏逻辑，总耗时还包括离线对照和校验。浏览器计时精度有限，短帧可能显示为 0。</p>
+    <pre><code data-example="factory" data-title="增量游戏压力测试">const seconds = 95, lines = 8
+if (![seconds, lines].every(n =&gt; Number.isSafeInteger(n) &amp;&amp; n &gt; 0))
+  throw new RangeError('模拟秒数和生产线数均须为正整数')
+const game = createFactory(BM4, { lines })
+const offline = createFactory(BM4, { lines })
+const frames = seconds * game.fps
+const times = new Float64Array(frames)
+const now = () =&gt; performance.now()
+const start = now()
+let missed = 0
+for (let s = 1; s &lt;= seconds; s++) {
+  let tick
+  for (let i = 0; i &lt; game.fps; i++) {
+    const t = now()
+    tick = game.advance()
+    const ms = now() - t
+    times[(s - 1) * game.fps + i] = ms
+    if (ms &gt; 1000 / game.fps) missed++
+  }
+  const batch = offline.advance(offline.fps)
+  if (!tick.score.eq(batch.score) || !tick.rank.eq(batch.rank))
+    throw new Error('结算不一致，秒数 ' + s)
+  if (tick.prestige) {
+    const b = tick.base
+    const name = b.eq(BM4.EBO) ? 'EBO' : b.gt(BM4.EBO) ? '0 1111' : b.toCNF()
+    console.log(s + 's', name, '重置')
+  }
+}
+if (game.serialize() !== offline.serialize()) throw new Error('存档不一致')
+const elapsed = now() - start
+times.sort()
+console.log(frames, '帧，升级', game.state.purchases, '次')
+console.log('单帧 P99', times[Math.ceil(frames * 0.99) - 1].toFixed(2), 'ms，最慢', times.at(-1).toFixed(2), 'ms，超预算', missed, '帧')
+console.log('离线结算一致，总耗时', Math.round(elapsed), 'ms')</code></pre>
+    <p>长时间模拟请在仓库中运行 <code>npm run stress -- 86400 8</code>。它还会核对逐级购买、对数区间和存档读回，分别统计每帧计算、整秒结算、显示和读写存档的耗时。参见<a href="https://github.com/Hydrogenated233/bms-ordinal/blob/main/STRESS.md">压力测试结果与复现方法</a>。</p>
+
     <h2 id="references">参考实现</h2>
     <ul>
       <li>标准化与基本列依据 <a href="https://github.com/hzyhhzy/googology-misc/tree/e1ee3d97f72438956ca32e4978f58d4b9cdfd15d/bms-levels">hzyhhzy 的 bms-levels</a>。本库默认的零下标约定见<a href="#sequences">基本列</a>。</li>

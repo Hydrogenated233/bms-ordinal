@@ -175,6 +175,12 @@ npm pack
 
 `npm run verify:ocf` 默认读取仓库里的 `ref/EBO-Translator.html`，也可用 `npm run verify:ocf -- "路径/EBO-Translator.html"` 指定同一版本的本地副本。脚本校验文件哈希后，枚举 0 至 9 个 ψ 节点的 15,891 个可数标准式，逐个核对 BOCF、MOCF 和 BM4。对至多 5 个节点的项，还会核对 16,428 次序数加法、乘法和乘方，再用其中 5,328 个底数大于 1 的幂检验 `b.pow(q).log(b).eq(q)`。
 
+## 增量游戏压力测试
+
+[在线模拟](https://hydrogenated233.github.io/bms-ordinal/playground.html#factory) · [实测数据和复现方法](STRESS.md)
+
+每帧累积金币和序数点数，每秒自动购买或重置。运行 `npm run stress -- 86400 8` 模拟 8 条生产线运转 24 小时。脚本逐秒对照在线和离线结果，另用逐级扣款和连续乘法检验批量购买与对数等级。每分钟保存并读回一次。
+
 ## 本地文档与 Playground
 
 直接打开 [docs/index.html](docs/index.html) 或 [docs/playground.html](docs/playground.html) 即可离线使用。GitHub Pages 从 `main` 的 `/docs` 发布。修改库或 [文档示例](docs/docs.html) 后运行 `npm test`，将自动生成的 `docs/bms-ordinal.js` 和 `docs/examples.js` 随源码一起提交。

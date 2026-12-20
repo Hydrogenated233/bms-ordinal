@@ -1,8 +1,12 @@
 # BM4
 
+[首页](https://hydrogenated233.github.io/bms-ordinal/) · [API 文档](https://hydrogenated233.github.io/bms-ordinal/docs.html) · [Playground](https://hydrogenated233.github.io/bms-ordinal/playground.html) · [浏览器版 JS](https://hydrogenated233.github.io/bms-ordinal/bms-ordinal.js)
+
 基于原版 BM4 标记层级表的序数计算库。支持任意有限行的标准化、序数加法、Hessenberg 自然和、序数乘法、序数乘方、序比较和基本列。TypeScript 编写，无运行时依赖，实例不可变。
 
 ## 快速开始
+
+打开 [Playground](https://hydrogenated233.github.io/bms-ordinal/playground.html) 即可编写多行 JavaScript。已加载 `BM4`，点击“运行”或按 Ctrl / ⌘ + Enter，可查看 `console.log()` 和最后一个表达式的结果。每次运行都会重新初始化，默认 ω[n] = n。
 
 从仓库克隆后，在项目目录用 Node.js 22 或更高版本构建。
 
@@ -154,3 +158,7 @@ npm pack
 `npm test` 会构建三种入口并运行离线测试。`npm run verify` 会下载指定提交的网页，核对 SHA-256 后对照 16,721 组标准化输入、50,163 次基本列展开及 23,466 个标准主项的 ω 乘方和首项指数。已有该版本的网页时，可离线运行 `npm run verify -- /path/to/index.html`。
 
 `npm run verify:ocf` 默认读取仓库里的 `ref/EBO-Translator.html`，也可用 `npm run verify:ocf -- "路径/EBO-Translator.html"` 指定同一版本的本地副本。脚本校验文件哈希后，枚举 0 至 9 个 ψ 节点的 15,891 个可数标准式，逐个核对 BOCF、MOCF 和 BM4。对至多 5 个节点的项，还会核对 16,428 次序数加法、乘法和乘方。
+
+## 本地文档与 Playground
+
+直接打开 [docs/index.html](docs/index.html) 或 [docs/playground.html](docs/playground.html) 即可离线使用。GitHub Pages 从 `main` 的 `/docs` 发布。修改库或 [文档示例](docs/docs.html) 后运行 `npm test`，将自动生成的 `docs/bms-ordinal.js` 和 `docs/examples.js` 随源码一起提交。

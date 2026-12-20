@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BM4 · 序数计算库</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script src="bms-ordinal.js" defer></script>
+</head>
+<body>
+  <nav aria-label="主导航"><strong aria-current="page">首页</strong> · <a href="docs.html">Docs</a> · <a href="playground.html">Playground</a> · <a href="https://github.com/Hydrogenated233/bms-ordinal">GitHub</a></nav>
+  <main>
+    <h1>BM4</h1>
+    <p>一个用 BM4 矩阵表示序数的 JavaScript 库，支持标准化、序数算术、基本列，以及 BOCF 和 MOCF 互转。</p>
+    <p><a href="docs.html">查阅 API 文档</a> · <a href="playground.html">打开 Playground</a> · <a href="bms-ordinal.js" download>下载浏览器版</a></p>
+
+    <h2>试算</h2>
+    <p>点击算式，在 Playground 中编辑并运行对应的 JavaScript 示例。</p>
+    <table>
+      <thead><tr><th>算式</th><th>结果</th><th>方法</th></tr></thead>
+      <tbody>
+        <tr><td><a href="playground.html#add">1 + ω</a></td><td>ω</td><td><a href="docs.html#add"><code>add</code></a></td></tr>
+        <tr><td><a href="playground.html#add">1 ⊕ ω</a></td><td>ω + 1</td><td><a href="docs.html#naturalAdd"><code>naturalAdd</code></a></td></tr>
+        <tr><td><a href="playground.html#mul">2 · ω</a></td><td>ω</td><td><a href="docs.html#mul"><code>mul</code></a></td></tr>
+        <tr><td><a href="playground.html#mul">ω · 2</a></td><td>ω · 2</td><td><a href="docs.html#mul"><code>mul</code></a></td></tr>
+        <tr><td><a href="playground.html#pow">(ω + 1)²</a></td><td>ω² + ω + 1</td><td><a href="docs.html#pow"><code>pow</code></a></td></tr>
+        <tr><td><a href="playground.html#fs">ε₀[3]</a></td><td>ω<sup>ω</sup></td><td><a href="docs.html#fs"><code>fs</code></a></td></tr>
+        <tr><td><a href="playground.html#mixed">ψB(Ω)</a></td><td>ψM(0) = ε₀</td><td><a href="docs.html#fromOCF"><code>fromOCF</code></a></td></tr>
+      </tbody>
+    </table>
+
+    <h2>在浏览器中使用</h2>
+    <p>下载 <a href="bms-ordinal.js" download><code>bms-ordinal.js</code></a>，将它与 HTML 文件放在同一目录。在本站的浏览器控制台中也可以直接使用 <code>BM4</code>。</p>
+    <pre><code>&lt;script src="./bms-ordinal.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+  const a = BM4.fromOCF('ψM(0)')
+  console.log(a.toBMS())
+  console.log(a.toBOCF())
+  console.log(a.fs(3).toCNF())
+&lt;/script&gt;</code></pre>
+    <p><a href="docs.html#install">Node.js 与 TypeScript 用法</a> · <a href="docs.html#limits">计算范围</a></p>
+  </main>
+</body>
+</html>

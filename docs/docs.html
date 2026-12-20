@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Docs · BM4</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script src="bms-ordinal.js" defer></script>
+</head>
+<body>
+  <nav aria-label="主导航"><a href="index.html">首页</a> · <strong aria-current="page">Docs</strong> · <a href="playground.html">Playground</a> · <a href="https://github.com/Hydrogenated233/bms-ordinal">GitHub</a></nav>
+  <main>
+    <h1>BM4 文档</h1>
+    <p><code>BM4</code> 用标准化的 BM4 矩阵表示序数。实例不可变，运算返回新的值，可以连续调用。<a href="playground.html">Playground</a> 和本页的浏览器控制台已加载 <code>BM4</code>。</p>
+    <nav aria-label="文档目录" id="contents">
+      <h2>目录</h2>
+      <ul>
+        <li><a href="#start">快速开始</a> · <a href="#install">浏览器、Node.js 与 TypeScript</a></li>
+        <li><a href="#constructor">构造与输入</a> · <a href="#from">from</a> · <a href="#fromString">fromString</a> · <a href="#fromParents">fromParents</a> · <a href="#normalize">normalize</a> · <a href="#isStandard">isStandard</a></li>
+        <li><a href="#constants">常量</a> · <a href="#height">height</a> · <a href="#width">width</a> · <a href="#predicates">序数类型判断</a></li>
+        <li><a href="#arithmetic">算术</a> · <a href="#add">add</a> · <a href="#naturalAdd">naturalAdd</a> · <a href="#naturalSum">naturalSum</a> · <a href="#mul">mul</a> · <a href="#pow">pow</a> · <a href="#omegaPow">omegaPow</a> · <a href="#logOmega">logOmega</a></li>
+        <li><a href="#compare">比较</a> · <a href="#cmp">cmp</a> · <a href="#eq">eq</a> · <a href="#neq">neq</a> · <a href="#lt">lt</a> · <a href="#lte">lte</a> · <a href="#gt">gt</a> · <a href="#gte">gte</a> · <a href="#min">min</a> · <a href="#max">max</a></li>
+        <li><a href="#sequences">基本列</a> · <a href="#fs">fs</a> · <a href="#expand">expand</a> · <a href="#setFSOffset">setFSOffset</a> · <a href="#fsOffset">fsOffset</a></li>
+        <li><a href="#ocf">BOCF 与 MOCF</a> · <a href="#fromOCF">fromOCF</a> · <a href="#toBOCF">toBOCF</a> · <a href="#toMOCF">toMOCF</a></li>
+        <li><a href="#output">输出</a> · <a href="#toBMS">toBMS</a> · <a href="#toCNF">toCNF</a> · <a href="#toParents">toParents</a> · <a href="#toArray">toArray</a> · <a href="#toBigInt">toBigInt</a> · <a href="#toString">toString</a> · <a href="#toJSON">toJSON</a></li>
+        <li><a href="#limits">计算范围</a> · <a href="#references">参考实现</a></li>
+      </ul>
+    </nav>
+
+    <h2 id="start">快速开始</h2>
+    <p>用 <code>fromOCF</code> 读入混合记号，再选择 BM4、BOCF 或 MOCF 输出。算术结果也可以用 <code>toCNF()</code> 写成康托标准形。</p>
+    <pre><code data-example="start" data-title="记号转换与乘方">const a = BM4.fromOCF(
+  'ψM(ψB[1](0))'
+)
+
+console.log(a.toBMS())
+console.log(a.toBOCF())
+console.log(a.toMOCF())
+
+BM4.OMEGA.add(1).pow(2).toCNF()</code></pre>
+    <p>输出</p>
+    <pre><samp>(0,0)(1,1)(2,1)
+ψB(ψB_1(Ω))
+ψM(Ω)
+ω^2 + ω + 1</samp></pre>
+    <p><a href="playground.html#start">在 Playground 中试用</a></p>
+
+    <h3 id="install">浏览器、Node.js 与 TypeScript</h3>
+    <p>在浏览器中，将 <a href="bms-ordinal.js" download>bms-ordinal.js</a> 与 HTML 文件放在同一目录，先加载脚本，再使用全局类 <code>BM4</code>。</p>
+    <pre><code>&lt;script src="./bms-ordinal.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+  console.log(BM4.OMEGA.fs(3).toBigInt()) // 3n
+&lt;/script&gt;</code></pre>
+    <p>使用 Node.js 22 或更高版本，从源码构建。构建产物包含 ES 模块、CommonJS、浏览器脚本和 TypeScript 类型声明。</p>
+    <pre><code>git clone https://github.com/Hydrogenated233/bms-ordinal.git
+cd bms-ordinal
+npm ci
+npm run build</code></pre>
+    <pre><code>import BM4 from './dist/index.js'
+console.log(BM4.pow(2, 'ω + 3').toCNF()) // ω·8</code></pre>
+    <p>在其他项目中使用时，先在仓库里运行 <code>npm pack</code>，再到目标目录运行 <code>npm install 路径/生成的文件.tgz</code>。ES 模块和 TypeScript 使用 <code>import BM4 from 'bms-ordinal'</code>，CommonJS 使用 <code>const { BM4 } = require('bms-ordinal')</code>。</p>
+
+    <h2 id="constructor">构造与输入</h2>
+    <h3><code>new BM4(value = 0)</code> · <code id="from">BM4.from(value)</code> · <code id="fromString">BM4.fromString(text)</code></h3>
+    <p><code>value</code> 可以是 BM4 实例、非负安全整数、非负 <code>bigint</code>、字符串或按列排列的二维数组。<code>fromString</code> 接受字符串。构造时自动标准化。</p>
+    <ul>
+      <li>有限数可写成 <code>42</code>、<code>42n</code> 或 <code>'42'</code>。零还可以用空数组表示。单独的 <code>'()'</code> 表示一。</li>
+      <li>矩阵 <code>'(0,0)(1,1)'</code>、<code>'0 11'</code> 和 <code>[[0,0],[1,1]]</code> 都表示 ε₀。短列末尾补零。空格简写中每位数字占一行，多位数值要用括号写法。</li>
+      <li>算式可使用 <code>ω</code>、<code>omega</code>、<code>ε0</code>、<code>ε₀</code>、<code>ψB(…)</code> 和 <code>ψM(…)</code>。在算式里用 <code>BMS[0 11]</code> 引用矩阵，圆括号用来分组。</li>
+      <li>优先级从高到低依次为 <code>^</code>，<code>*</code>、<code>·</code>、<code>×</code>，最后是 <code>+</code>、<code>⊕</code>。乘方右结合，其他同级运算左结合。这些运算符用于字符串，JavaScript 代码里请调用对应的方法。</li>
+    </ul>
+    <pre><code data-example="input" data-title="构造与表达式">const a = new BM4('0 11')
+console.log(a.eq([[0, 0], [1, 1]])) // true
+console.log(BM4.fromString('1 ⊕ ω').toCNF()) // ω + 1
+BM4.from('BMS[0 11] + (ω+1)^2').toCNF() // ε₀ + ω^2 + ω + 1</code></pre>
+    <p><a href="playground.html#input">在 Playground 中试用</a></p>
+
+    <h3 id="fromParents"><code>BM4.fromParents(matrix)</code></h3>
+    <p>把列中的数字当作父地址。列从 1 起编号，0 表示没有父项。输入可以是矩阵字符串或二维数组。父地址必须符合最近较小规则。</p>
+    <h3 id="normalize"><code>BM4.normalize(value)</code> · <code id="isStandard">BM4.isStandard(matrix)</code></h3>
+    <p><code>normalize</code> 返回标准化后的序数，与 <code>from</code> 等价。<code>isStandard</code> 直接检查原始数值矩阵，返回布尔值。非法矩阵会抛出异常。</p>
+    <pre><code data-example="normalize" data-title="标准化与父地址">const raw = '()(1,1)(2,2,1)'
+const a = BM4.normalize(raw)
+console.log(BM4.isStandard(raw)) // false
+console.log(a.toBMS()) // (0,0,0)(1,1,1)
+console.log(BM4.isStandard(a.toArray())) // true
+BM4.fromParents('()(1,1)(2,2,2)').eq(a) // true</code></pre>
+    <p><a href="playground.html#normalize">在 Playground 中试用</a></p>
+
+    <h2 id="constants">常量与属性</h2>
+    <table>
+      <thead><tr><th>常量</th><th>值</th><th>BM4 简写</th></tr></thead>
+      <tbody>
+        <tr id="ZERO"><td><code>BM4.ZERO</code></td><td>0</td><td><code>0</code></td></tr>
+        <tr id="ONE"><td><code>BM4.ONE</code></td><td>1</td><td><code>()</code></td></tr>
+        <tr id="OMEGA"><td><code>BM4.OMEGA</code></td><td>ω</td><td><code>0 1</code></td></tr>
+        <tr id="EPSILON_0"><td><code>BM4.EPSILON_0</code></td><td>ε₀</td><td><code>0 11</code></td></tr>
+        <tr id="EBO"><td><code>BM4.EBO</code></td><td>OCF 转换上界，不包含本身</td><td><code>0 111 211 31 2</code></td></tr>
+      </tbody>
+    </table>
+    <p><code id="height">a.height</code> 是行数，类型为 <code>number</code>，最小为 1。<code id="width">a.width</code> 是列数，类型为 <code>bigint</code>。宽度包括所有重复项，无需先展开矩阵。</p>
+    <h3 id="predicates">序数类型判断</h3>
+    <dl>
+      <dt id="isZero"><code>a.isZero()</code></dt><dd>是否为零。</dd>
+      <dt id="isFinite"><code>a.isFinite()</code></dt><dd>是否为有限序数，包括零。</dd>
+      <dt id="isSuccessor"><code>a.isSuccessor()</code></dt><dd>是否为后继序数，即形如 β + 1。</dd>
+      <dt id="isLimit"><code>a.isLimit()</code></dt><dd>是否为非零极限序数。零的 <code>isSuccessor()</code> 和 <code>isLimit()</code> 都返回 <code>false</code>。</dd>
+    </dl>
+    <pre><code data-example="types" data-title="常量与类型判断">for (const a of [BM4.ZERO, BM4.ONE, BM4.OMEGA, BM4.EPSILON_0]) {
+  console.log(a.toCNF(), a.height, a.width, a.isFinite(), a.isLimit())
+}</code></pre>
+    <p><a href="playground.html#types">在 Playground 中试用</a></p>
+    <p><a href="#contents">返回目录</a></p>
+
+    <h2 id="arithmetic">序数算术</h2>
+    <p>以下二元运算都支持实例和静态写法。例如 <code>a.add(b)</code> 等价于 <code>BM4.add(a, b)</code>。静态方法的两个参数、实例方法的右参数都接受 <a href="#constructor">BM4 支持的输入</a>。</p>
+    <h3 id="add"><code>a.add(b)</code></h3>
+    <p>序数加法 a + b。若 b 非零，a 中小于 b 首项的尾项会被吸收。加数的次序会影响结果。</p>
+    <h3 id="naturalAdd"><code>a.naturalAdd(b)</code> · <code id="naturalSum">a.naturalSum(b)</code></h3>
+    <p>Hessenberg 自然和 a ⊕ b。合并两边的康托标准形，指数相同则系数相加。自然和满足交换律，两个方法等价。</p>
+    <pre><code data-example="add" data-title="序数加法与自然和">const w = BM4.OMEGA
+console.log(BM4.add(1, w).toCNF())        // ω
+console.log(w.add(1).toCNF())             // ω + 1
+console.log(BM4.naturalAdd(1, w).toCNF()) // ω + 1
+w.naturalSum(1).toCNF()                   // ω + 1</code></pre>
+    <p><a href="playground.html#add">在 Playground 中试用</a></p>
+
+    <h3 id="mul"><code>a.mul(b)</code></h3>
+    <p>序数乘法 a · b。把 b 份 a 按顺序相接。左右因子通常不能交换。</p>
+    <pre><code data-example="mul" data-title="序数乘法">const w = BM4.OMEGA
+console.log(BM4.mul(2, w).toCNF()) // ω
+w.mul(2).toCNF()                   // ω·2</code></pre>
+    <p><a href="playground.html#mul">在 Playground 中试用</a></p>
+
+    <h3 id="pow"><code>a.pow(b)</code></h3>
+    <p>以 a 为底、b 为指数的序数乘方。规定 a⁰ = 1，包括 0⁰。</p>
+    <pre><code data-example="pow" data-title="序数乘方">const w = BM4.OMEGA
+console.log(w.add(1).pow(2).toCNF()) // ω^2 + ω + 1
+console.log(BM4.pow(2, 'ω + 3').toCNF()) // ω·8
+w.pow(w).toBMS() // (0)(1)(2)</code></pre>
+    <p><a href="playground.html#pow">在 Playground 中试用</a></p>
+
+    <h3 id="omegaPow"><code>BM4.omegaPow(x)</code> · <code id="logOmega">a.logOmega()</code></h3>
+    <p><code>omegaPow</code> 计算 ω<sup>x</sup>。<code>logOmega</code> 返回非零序数在康托标准形中的最大指数。对零调用会抛出 <code>RangeError</code>。</p>
+    <pre><code data-example="omegaPow" data-title="ω 乘方与首项指数">const degree = BM4.from('ω^3·4 + 5').logOmega()
+console.log(degree.toBigInt()) // 3n
+BM4.omegaPow(degree).toCNF() // ω^3</code></pre>
+    <p><a href="playground.html#omegaPow">在 Playground 中试用</a></p>
+
+    <h2 id="compare">比较与极值</h2>
+    <p>先标准化，再按列逐行比较数值。缺少的高行视为零，真前缀较小。以下方法也支持 <code>BM4.cmp(a, b)</code> 这样的静态写法。</p>
+    <table>
+      <thead><tr><th>方法</th><th>返回值</th></tr></thead>
+      <tbody>
+        <tr id="cmp"><td><code>a.cmp(b)</code></td><td>a &lt; b 返回 −1，a = b 返回 0，a &gt; b 返回 1</td></tr>
+        <tr id="eq"><td><code>a.eq(b)</code></td><td>是否 a = b</td></tr>
+        <tr id="neq"><td><code>a.neq(b)</code></td><td>是否 a ≠ b</td></tr>
+        <tr id="lt"><td><code>a.lt(b)</code></td><td>是否 a &lt; b</td></tr>
+        <tr id="lte"><td><code>a.lte(b)</code></td><td>是否 a ≤ b</td></tr>
+        <tr id="gt"><td><code>a.gt(b)</code></td><td>是否 a &gt; b</td></tr>
+        <tr id="gte"><td><code>a.gte(b)</code></td><td>是否 a ≥ b</td></tr>
+        <tr id="min"><td><code>a.min(...values)</code></td><td>a 和其他参数中的最小序数</td></tr>
+        <tr id="max"><td><code>a.max(...values)</code></td><td>a 和其他参数中的最大序数</td></tr>
+      </tbody>
+    </table>
+    <pre><code data-example="compare" data-title="比较与极值">const w = BM4.OMEGA
+console.log(w.cmp('ε₀'), w.gt(5)) // -1 true
+console.log(BM4.eq('0 11', 'ψM(0)')) // true
+console.log(w.min('ε₀', 5).toCNF()) // 5
+BM4.max(5, w, 'ε₀').toCNF() // ε₀</code></pre>
+    <p><a href="playground.html#compare">在 Playground 中试用</a></p>
+
+    <h2 id="sequences">基本列</h2>
+    <h3 id="fs"><code>a.fs(n, options?)</code> · <code id="expand">a.expand(n, options?)</code></h3>
+    <p>求 a[n]，下标 n 为非负安全整数或 <code>bigint</code>。<code>expand</code> 与 <code>fs</code> 等价。也可以写 <code>BM4.fs(a, n, options)</code> 或 <code>BM4.expand(a, n, options)</code>。</p>
+    <p>默认 <strong>ω[n] = n</strong>。传入 <code>{ offset: 1 }</code> 时使用 ω[n] = n + 1。两种约定下，零返回零，后继序数返回前驱。</p>
+    <table>
+      <thead><tr><th>α</th><th>α[0]</th><th>α[1]</th><th>α[3]</th><th>偏移 1 的 α[3]</th></tr></thead>
+      <tbody>
+        <tr><td>ω</td><td>0</td><td>1</td><td>3</td><td>4</td></tr>
+        <tr><td>ω·2</td><td>ω</td><td>ω + 1</td><td>ω + 3</td><td>ω + 4</td></tr>
+        <tr><td>ω²</td><td>0</td><td>ω</td><td>ω·3</td><td>ω·4</td></tr>
+        <tr><td>ω<sup>ω</sup></td><td>1</td><td>ω</td><td>ω³</td><td>ω⁴</td></tr>
+        <tr><td>ε₀</td><td>0</td><td>1</td><td>ω<sup>ω</sup></td><td>ω<sup>ω<sup>ω</sup></sup></td></tr>
+      </tbody>
+    </table>
+    <pre><code data-example="fs" data-title="基本列">const a = BM4.EPSILON_0
+for (let n = 0; n &lt;= 3; n++) {
+  console.log(n, a.fs(n).toCNF())
+}
+a.expand(3, { offset: 1 }).toCNF() // ω^ω^ω</code></pre>
+    <p><a href="playground.html#fs">在 Playground 中试用</a></p>
+
+    <h3 id="setFSOffset"><code>BM4.setFSOffset(offset)</code> · <code id="fsOffset">BM4.fsOffset</code></h3>
+    <p>将默认偏移设为 0 或 1，作用于同一份库中后续所有基本列调用，包括已经创建的实例。<code>BM4.fsOffset</code> 可读出当前值。单次指定 <code>offset</code> 优先，默认值保持不变。在 Playground 中，每次点击运行都会重新加载库。</p>
+    <pre><code data-example="offset" data-title="设置默认偏移">const w = BM4.OMEGA
+console.log(w.fs(3).toBigInt()) // 3n
+BM4.setFSOffset(1)
+console.log(w.fs(3).toBigInt()) // 4n
+console.log(BM4.expand(w, 3, { offset: 0 }).toBigInt()) // 3n
+console.log(BM4.fsOffset) // 1
+BM4.setFSOffset(0)</code></pre>
+    <p><a href="playground.html#offset">在 Playground 中试用</a></p>
+    <p>对极限序数，默认约定把 n 当成末块的总份数。n = 0 时只取复制根之前的前缀，n ≥ 1 时对应上游的 <code>expand(n - 1)</code>。偏移 1 对应上游的 <code>expand(n)</code>。</p>
+    <p><a href="#contents">返回目录</a></p>
+
+    <h2 id="ocf">BOCF 与 MOCF</h2>
+    <h3 id="fromOCF"><code>BM4.fromOCF(text, options?)</code></h3>
+    <p>同一入口可以读入 BOCF、MOCF 和混合表达式。<code>ψB</code> 表示 BOCF，<code>ψM</code> 表示 MOCF。两种记号可相互嵌套，也能出现在下标中。</p>
+    <ul>
+      <li>两种体系的 ψ 和 Ω 都接受下划线与方括号下标。<code>_1</code>、<code>_{1}</code>、<code>[1]</code>、<code>₁</code> 等价。</li>
+      <li>裸 <code>ψ</code> 继承最近一层明确的记号。顶层使用裸 ψ 时，请传入 <code>{ defaultPsi: 'B' }</code> 或 <code>{ defaultPsi: 'M' }</code>。显式标记优先。</li>
+      <li>整体必须为可数标准式，加数须按非增顺序排列。内部可以出现 Ω 等不可数项。运算表达式可交给 <code>BM4.from('ψB(0) ⊕ ψM(0)')</code>。</li>
+    </ul>
+    <h3 id="toBOCF"><code>a.toBOCF()</code> · <code id="toMOCF">a.toMOCF()</code></h3>
+    <p>前者输出规范的 BOCF，使用 ψB 和下划线下标。后者输出规范的 MOCF，使用 ψM 和方括号下标。两种输出都能用 <code>BM4.fromOCF</code> 读回。转换限于 <strong>0 ≤ α &lt; EBO</strong>，另有<a href="#limits">计算规模限制</a>。</p>
+    <table>
+      <thead><tr><th>BM4 简写</th><th>BOCF</th><th>MOCF</th></tr></thead>
+      <tbody>
+        <tr><td><code>0 1</code></td><td>ω</td><td>ω</td></tr>
+        <tr><td><code>0 11</code></td><td>ψB(Ω)</td><td>ψM(0)</td></tr>
+        <tr><td><code>0 11 21</code></td><td>ψB(ψB_1(Ω))</td><td>ψM(Ω)</td></tr>
+        <tr><td><code>0 11 22</code></td><td>ψB(Ω_2)</td><td>ψM(ψM[1](0))</td></tr>
+        <tr><td><code>0 111</code></td><td>ψB(Ω_{ω})</td><td>ψM(Ω[ω])</td></tr>
+        <tr><td><code>0 111 211 31</code></td><td>ψB(Ω_{Ω})</td><td>ψM(Ω[Ω])</td></tr>
+      </tbody>
+    </table>
+    <pre><code data-example="ocf" data-title="BOCF 与 MOCF 互转">const a = BM4.from('0 111 211 31')
+console.log(a.toBOCF()) // ψB(Ω_{Ω})
+console.log(a.toMOCF()) // ψM(Ω[Ω])
+console.log(BM4.fromOCF('ψB(Ω[Ω])').eq(a)) // true
+console.log(BM4.fromOCF('ψM(Ω_{Ω})').eq(a)) // true
+BM4.fromOCF('ψ(0)', { defaultPsi: 'M' }).toCNF() // ε₀</code></pre>
+    <p><a href="playground.html#ocf">在 Playground 中试用</a></p>
+    <pre><code data-example="mixed" data-title="混合 ψB 与 ψM">const a = BM4.fromOCF('ψM(ψB_1(0))')
+console.log(a.eq(BM4.fromOCF('ψM(ψB[1](0))'))) // true
+console.log(BM4.fromOCF('ψB(Ω)').toMOCF()) // ψM(0)
+BM4.fromOCF('ψB(Ω[ψM(0)])').toMOCF() // ψM(Ω[ψM(0)])</code></pre>
+    <p><a href="playground.html#mixed">在 Playground 中试用</a></p>
+
+    <h2 id="output">输出与存储</h2>
+    <p>实例只保存规范 BM4 的主项和系数。输入记号、下标风格、补零行与基本列偏移都不会随序数保存。</p>
+    <dl>
+      <dt id="toBMS"><code>a.toBMS()</code></dt>
+      <dd>返回规范 BM4 字符串，零为 <code>'0'</code>，一为 <code>'(0)'</code>。超过 100 万格时用重复项的精确压缩形式，仍可用 <code>BM4.from</code> 读回。</dd>
+      <dt id="toCNF"><code>a.toCNF()</code></dt>
+      <dd>返回康托标准形字符串。未命名的 ε 不动点保留为 <code>BMS[…]</code> 字面量。</dd>
+      <dt id="toArray"><code>a.toArray()</code></dt>
+      <dd>按列导出数值矩阵的副本，类型为 <code>number[][]</code>。</dd>
+      <dt id="toParents"><code>a.toParents()</code></dt>
+      <dd>按列导出父地址矩阵的副本，使用 <a href="#fromParents">fromParents</a> 可读回。</dd>
+      <dt id="toBigInt"><code>a.toBigInt()</code></dt>
+      <dd>返回有限序数的 <code>bigint</code> 值。无限序数会抛出 <code>RangeError</code>。</dd>
+      <dt id="toString"><code>a.toString()</code></dt>
+      <dd>有限序数用十进制显示。无限序数最多 4096 格时使用括号矩阵，超过时使用压缩形式。Playground 直接输出 BM4 实例时调用此方法。</dd>
+      <dt id="toJSON"><code>a.toJSON()</code></dt>
+      <dd>返回与 <code>toBMS()</code> 相同的字符串。<code>JSON.stringify(a)</code> 会自动调用它。</dd>
+    </dl>
+    <pre><code data-example="json" data-title="矩阵与 JSON 往返">const a = BM4.fromOCF('ψM(0)')
+const json = JSON.stringify(a)
+console.log(a.toArray(), a.toParents())
+console.log(json) // "(0,0)(1,1)"
+console.log(json === JSON.stringify(BM4.from('0 1100'))) // true
+BM4.from(JSON.parse(json)).eq(a) // true</code></pre>
+    <p><a href="playground.html#json">在 Playground 中试用</a></p>
+
+    <h2 id="limits">计算范围</h2>
+    <ul>
+      <li>BM4 可用任意有限行。单次实体矩阵至多 100 万格，通用标准化按轮累计至多 5000 万格。重复项按 <code>bigint</code> 系数保存，可在不展开全部列的情况下比较或读取宽度。</li>
+      <li>有限底数 a &gt; 1 的有限次幂 a<sup>n</sup>，当 n × (a 的二进制位数 − 1) 超过 800 万时会提前抛出 <code>RangeError</code>。</li>
+      <li>OCF 仅支持小于 <code>BM4.EBO</code> 的序数，最多 1800 列，高阶段的 0-Y 逆向搜索最多 650 项。到达上界时，仍可用 BM4 进行运算、展开与比较。</li>
+      <li>Playground 每次运行限时 15 秒，最多显示 1000 行日志或 65536 个字符。可使用 <code>console.log()</code> 输出中间值，也可让最后一个表达式返回结果。直接在项目中使用库时没有这些页面限制。</li>
+    </ul>
+    <pre><code data-example="large" data-title="大系数与压缩表示">const n = 10n ** 24n
+const a = BM4.fs('ω^2', n)
+console.log(a.width === 2n * n) // true
+console.log(a.eq(BM4.OMEGA.mul(n))) // true
+a.toBMS()</code></pre>
+    <p><a href="playground.html#large">在 Playground 中试用</a></p>
+    <h2 id="references">参考实现</h2>
+    <ul>
+      <li>标准化与基本列依据 <a href="https://github.com/hzyhhzy/googology-misc/tree/e1ee3d97f72438956ca32e4978f58d4b9cdfd15d/bms-levels">hzyhhzy 的 bms-levels</a>。本库默认的零下标约定见<a href="#sequences">基本列</a>。</li>
+      <li>BOCF 与 MOCF 转换适配自 <a href="https://github.com/Hydrogenated233/bms-ordinal/blob/main/ref/EBO-Translator.html">EBO-Translator.html</a>。运行时无须加载参考文件。</li>
+      <li>静态与实例方法的设计参考 <a href="https://github.com/VeryrrDefine/PowiainaNum.js">PowiainaNum.js</a>。</li>
+    </ul>
+    <p><a href="#contents">返回目录</a> · <a href="playground.html">打开 Playground</a></p>
+  </main>
+</body>
+</html>

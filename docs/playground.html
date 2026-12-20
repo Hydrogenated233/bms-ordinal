@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Playground · BM4</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script src="bms-ordinal.js" defer></script>
+  <script src="examples.js" defer></script>
+  <script src="worker.js" defer></script>
+  <script src="playground.js" defer></script>
+</head>
+<body>
+  <nav aria-label="主导航"><a href="index.html">首页</a> · <a href="docs.html">Docs</a> · <strong aria-current="page">Playground</strong> · <a href="https://github.com/Hydrogenated233/bms-ordinal">GitHub</a></nav>
+  <main>
+    <h1>BM4 Playground</h1>
+    <p>已加载 <a href="docs.html"><code>BM4</code></a>。用 <code>console.log()</code> 输出中间结果，最后一个表达式的值会自动显示。</p>
+    <p>
+      <label for="code">JavaScript</label> ·
+      <select id="example" aria-label="载入示例">
+        <option value="">载入示例…</option>
+      </select>
+    </p>
+    <textarea id="code" rows="11" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-describedby="shortcut"></textarea>
+    <p>
+      <button id="run" disabled>运行</button>
+      <button id="stop" disabled>停止</button>
+      <span id="shortcut">Ctrl / ⌘ + Enter</span>
+    </p>
+    <noscript>请启用 JavaScript 来运行代码。</noscript>
+    <h2 id="result">输出 <small id="status" role="status"></small></h2>
+    <pre id="output" aria-labelledby="result" aria-live="polite"></pre>
+    <p>每次运行都从新环境开始，默认 ω[n] = n。代码在本地执行，超过 15 秒自动停止。</p>
+  </main>
+  <iframe id="sandbox" title="JavaScript 执行环境" sandbox="allow-scripts" hidden></iframe>
+</body>
+</html>

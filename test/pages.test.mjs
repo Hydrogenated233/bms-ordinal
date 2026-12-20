@@ -72,6 +72,7 @@ test('Every linked example runs with the published bundle and returns the docume
     mul: 'ω\nω·2',
     pow: 'ω^2 + ω + 1\nω·8\n(0)(1)(2)',
     omegaPow: '3n\nω^3',
+    log: '3\nω + 3\n1\n2\nω',
     compare: '-1 true\ntrue\n5\nε₀',
     fs: '0 0\n1 1\n2 ω\n3 ω^ω\nω^ω^ω',
     offset: '3n\n4n\n3n\n1',

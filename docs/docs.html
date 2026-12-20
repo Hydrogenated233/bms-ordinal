@@ -19,7 +19,7 @@
         <li><a href="#start">快速开始</a> · <a href="#install">浏览器、Node.js 与 TypeScript</a></li>
         <li><a href="#constructor">构造与输入</a> · <a href="#from">from</a> · <a href="#fromString">fromString</a> · <a href="#fromParents">fromParents</a> · <a href="#normalize">normalize</a> · <a href="#isStandard">isStandard</a></li>
         <li><a href="#constants">常量</a> · <a href="#height">height</a> · <a href="#width">width</a> · <a href="#predicates">序数类型判断</a></li>
-        <li><a href="#arithmetic">算术</a> · <a href="#add">add</a> · <a href="#naturalAdd">naturalAdd</a> · <a href="#naturalSum">naturalSum</a> · <a href="#mul">mul</a> · <a href="#pow">pow</a> · <a href="#omegaPow">omegaPow</a> · <a href="#logOmega">logOmega</a></li>
+        <li><a href="#arithmetic">算术</a> · <a href="#add">add</a> · <a href="#naturalAdd">naturalAdd</a> · <a href="#naturalSum">naturalSum</a> · <a href="#mul">mul</a> · <a href="#pow">pow</a> · <a href="#omegaPow">omegaPow</a> · <a href="#logOmega">logOmega</a> · <a href="#log">log</a></li>
         <li><a href="#compare">比较</a> · <a href="#cmp">cmp</a> · <a href="#eq">eq</a> · <a href="#neq">neq</a> · <a href="#lt">lt</a> · <a href="#lte">lte</a> · <a href="#gt">gt</a> · <a href="#gte">gte</a> · <a href="#min">min</a> · <a href="#max">max</a></li>
         <li><a href="#sequences">基本列</a> · <a href="#fs">fs</a> · <a href="#expand">expand</a> · <a href="#setFSOffset">setFSOffset</a> · <a href="#fsOffset">fsOffset</a></li>
         <li><a href="#ocf">BOCF 与 MOCF</a> · <a href="#fromOCF">fromOCF</a> · <a href="#toBOCF">toBOCF</a> · <a href="#toMOCF">toMOCF</a></li>
@@ -118,7 +118,7 @@ BM4.fromParents('()(1,1)(2,2,2)').eq(a) // true</code></pre>
     <h3 id="add"><code>a.add(b)</code></h3>
     <p>序数加法 a + b。若 b 非零，a 中小于 b 首项的尾项会被吸收。加数的次序会影响结果。</p>
     <h3 id="naturalAdd"><code>a.naturalAdd(b)</code> · <code id="naturalSum">a.naturalSum(b)</code></h3>
-    <p>Hessenberg 自然和 a ⊕ b。合并两边的康托标准形，指数相同则系数相加。自然和满足交换律，两个方法等价。</p>
+    <p>Hessenberg 自然和 a ⊕ b。按康托标准形的指数从大到小合并两边的 BM4 主项，指数相同则系数相加。整个过程不调用 <code>toCNF()</code>。自然和满足交换律，两个方法等价。</p>
     <pre><code data-example="add" data-title="序数加法与自然和">const w = BM4.OMEGA
 console.log(BM4.add(1, w).toCNF())        // ω
 console.log(w.add(1).toCNF())             // ω + 1
@@ -142,11 +142,23 @@ w.pow(w).toBMS() // (0)(1)(2)</code></pre>
     <p><a href="playground.html#pow">在 Playground 中试用</a></p>
 
     <h3 id="omegaPow"><code>BM4.omegaPow(x)</code> · <code id="logOmega">a.logOmega()</code></h3>
-    <p><code>omegaPow</code> 计算 ω<sup>x</sup>。<code>logOmega</code> 返回非零序数在康托标准形中的最大指数。对零调用会抛出 <code>RangeError</code>。</p>
+    <p><code>omegaPow</code> 计算 ω<sup>x</sup>。<code>logOmega</code> 只读取第一个 BM4 主项，返回非零序数在康托标准形中的最大指数。即使首项系数大于 1 或后面还有其他项，结果也相同。对零调用会抛出 <code>RangeError</code>。</p>
     <pre><code data-example="omegaPow" data-title="ω 乘方与首项指数">const degree = BM4.from('ω^3·4 + 5').logOmega()
 console.log(degree.toBigInt()) // 3n
 BM4.omegaPow(degree).toCNF() // ω^3</code></pre>
     <p><a href="playground.html#omegaPow">在 Playground 中试用</a></p>
+
+    <h3 id="log"><code>a.log(b)</code> · <code>BM4.log(a, b)</code></h3>
+    <p>求以 b 为底、a 为真数的序数对数。返回满足 <strong>b<sup>q</sup> ≤ a &lt; b<sup>q+1</sup></strong> 的唯一序数 q，类型为 <code>BM4</code>。要求 a &gt; 0 且 b &gt; 1，否则抛出 <code>RangeError</code>。</p>
+    <p>若 a 恰好是 b 的幂，返回对应的指数。其余情况向下取整。例如 (ω + 1)² = ω² + ω + 1，因此以 ω + 1 为底时，ω² 的对数是 1。以 ω 为底时，<code>a.log('ω')</code> 与 <code>a.logOmega()</code> 等价。</p>
+    <pre><code data-example="log" data-title="任意底的序数对数">const b = BM4.from('ω + 1')
+console.log(BM4.log(80, 3).toCNF()) // 3
+console.log(BM4.log('ω·8', 2).toCNF()) // ω + 3
+console.log(BM4.from('ω^2').log(b).toCNF()) // 1
+console.log(b.pow(2).log(b).toCNF()) // 2
+BM4.from('ω^ω').log(b).toCNF() // ω</code></pre>
+    <p><a href="playground.html#log">在 Playground 中试用</a></p>
+    <p>运算直接使用 BM4 主项和整数系数，无须转换为 CNF 文本或 OCF。极深的幂塔在单独调用 <a href="#toCNF">toCNF()</a> 时可能超出 JavaScript 调用栈，检查结果可用 <code>eq()</code> 或 <code>toBMS()</code>。</p>
 
     <h2 id="compare">比较与极值</h2>
     <p>先标准化，再按列逐行比较数值。缺少的高行视为零，真前缀较小。以下方法也支持 <code>BM4.cmp(a, b)</code> 这样的静态写法。</p>

@@ -32,6 +32,10 @@ const examples = {
     "title": "ω 乘方与首项指数",
     "code": "const degree = BM4.from('ω^3·4 + 5').logOmega()\nconsole.log(degree.toBigInt()) // 3n\nBM4.omegaPow(degree).toCNF() // ω^3"
   },
+  "log": {
+    "title": "任意底的序数对数",
+    "code": "const b = BM4.from('ω + 1')\nconsole.log(BM4.log(80, 3).toCNF()) // 3\nconsole.log(BM4.log('ω·8', 2).toCNF()) // ω + 3\nconsole.log(BM4.from('ω^2').log(b).toCNF()) // 1\nconsole.log(b.pow(2).log(b).toCNF()) // 2\nBM4.from('ω^ω').log(b).toCNF() // ω"
+  },
   "compare": {
     "title": "比较与极值",
     "code": "const w = BM4.OMEGA\nconsole.log(w.cmp('ε₀'), w.gt(5)) // -1 true\nconsole.log(BM4.eq('0 11', 'ψM(0)')) // true\nconsole.log(w.min('ε₀', 5).toCNF()) // 5\nBM4.max(5, w, 'ε₀').toCNF() // ε₀"

@@ -43,14 +43,21 @@ for (let size = 0; size <= 9; size++) {
 }
 assert.equal(total, 15891)
 let arithmetic = 0
+let logarithms = 0
 for (const [q, a] of samples)
   for (const [r, b] of samples) {
     const expected = ref.calc(q, r)
     for (const [i, method] of ['add', 'mul', 'pow'].entries()) {
       const y = a[method](b)
       assert.equal(y.isFinite() ? String(y.toBigInt()) : y.toBOCF(), expected[i].replaceAll('ψ', 'ψB'))
+      if (method === 'pow' && a.gt(1)) {
+        // Invert each power already checked against the independent translator.
+        assert.ok(y.log(a).eq(b))
+        logarithms++
+      }
       arithmetic++
     }
   }
 assert.equal(arithmetic, 16428)
-console.log({ translator: total, arithmetic })
+assert.equal(logarithms, 5328)
+console.log({ translator: total, arithmetic, logarithms })

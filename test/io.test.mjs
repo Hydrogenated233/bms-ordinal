@@ -19,6 +19,8 @@ test('BM4 is the public class in ESM, CommonJS and script builds', () => {
   for (const Class of [BM4, common.BM4, browser.BM4]) {
     assert.equal(Class.name, 'BM4')
     assert.ok(Class.OMEGA instanceof Class)
+    assert.ok(Class.log('ω·8', 2).eq('ω+3'))
+    assert.ok(Class.from('ω^2').log('ω+1').eq(1))
   }
 })
 

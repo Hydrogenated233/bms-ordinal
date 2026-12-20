@@ -2,7 +2,7 @@
 
 [首页](https://hydrogenated233.github.io/bms-ordinal/) · [API 文档](https://hydrogenated233.github.io/bms-ordinal/docs.html) · [Playground](https://hydrogenated233.github.io/bms-ordinal/playground.html) · [浏览器版 JS](https://hydrogenated233.github.io/bms-ordinal/bms-ordinal.js)
 
-基于原版 BM4 标记层级表的序数计算库。支持任意有限行的标准化、序数加法、Hessenberg 自然和、序数乘法、序数乘方、序比较和基本列。TypeScript 编写，无运行时依赖，实例不可变。
+基于原版 BM4 标记层级表的序数计算库。支持任意有限行的标准化、序数加法、Hessenberg 自然和、序数乘法、序数乘方、任意底的序数对数、序比较和基本列。TypeScript 编写，无运行时依赖，实例不可变。
 
 ## 快速开始
 
@@ -29,13 +29,14 @@ console.log(w.add(1).pow(2).toCNF())           // ω^2 + ω + 1
 console.log(BM4.mul(2, w).toCNF())             // ω
 console.log(w.mul(2).toCNF())                  // ω·2
 console.log(BM4.pow(2, 'ω + 3').toCNF())       // ω·8
+console.log(BM4.from('ω·8').log(2).toCNF())    // ω + 3
 console.log(w.pow('ω').toBMS())                // (0)(1)(2)
 console.log(BM4.max(5, 'ω', 'ε0').toCNF())     // ε₀
 console.log(w.fs(3).toBigInt())                // 3n
 console.log(w.fs(3, { offset: 1 }).toBigInt()) // 4n
 ```
 
-在另一个项目中运行 `npm install ./bms-ordinal-0.2.0.tgz`，按需替换为压缩包的实际路径。安装后用 `import BM4 from 'bms-ordinal'` 或 `const { BM4 } = require('bms-ordinal')`。直接在网页引入时只需一个脚本文件。
+要在另一个项目中使用，先在仓库中运行 `npm pack`，再到目标项目运行 `npm install ./bms-ordinal-0.3.0.tgz`，按需替换为压缩包的实际路径。安装后用 `import BM4 from 'bms-ordinal'` 或 `const { BM4 } = require('bms-ordinal')`。直接在网页引入时只需一个脚本文件。
 
 ```html
 <script src="./dist/bms-ordinal.js"></script>
@@ -103,6 +104,7 @@ OCF 互转只支持 **0 ≤ α < EBO**。常量 `BM4.EBO` 等于 `BM4.from('0 11
 | `naturalAdd`、`naturalSum` | 自然和。按指数合并两边的系数，满足交换律 |
 | `mul` | 序数乘法，左因子在前 |
 | `pow` | 序数乘方，约定 0⁰ = 1 |
+| `log` | 以 b 为底求 a 的序数对数，返回满足 b<sup>q</sup> ≤ a 的最大序数 q |
 | `cmp` | 小于、等于、大于分别返回 −1、0、1 |
 | `eq neq lt lte gt gte` | 相等、不等、小于、小于等于、大于、大于等于 |
 | `min max` | 取极值，可传多个参数 |
@@ -110,6 +112,20 @@ OCF 互转只支持 **0 ≤ α < EBO**。常量 `BM4.EBO` 等于 `BM4.from('0 11
 比较先标准化，再按列逐行比较数值，缺失高行视为零，真前缀较小。内部将相邻相同的加法主项用 bigint 系数保存。比较大系数时无需重复生成所有列。
 
 `BM4.omegaPow(x)` 计算 ωˣ。`a.logOmega()` 取非零序数的首项指数。例如 `BM4.from('ω^3·4 + 5').logOmega().eq(3)` 为真。另有 `isZero()`、`isFinite()`、`isSuccessor()`、`isLimit()` 以及常量 `ZERO`、`ONE`、`OMEGA`、`EPSILON_0`。
+
+### 序数对数
+
+`a.log(b)` 与 `BM4.log(a, b)` 都返回满足 **b<sup>q</sup> ≤ a < b<sup>q+1</sup>** 的序数 q。要求 a > 0 且 b > 1，否则抛出 `RangeError`。以 ω 为底时，`a.log('ω')` 等价于 `a.logOmega()`。
+
+```js
+const b = BM4.from('ω + 1')
+BM4.log(80, 3).toCNF()                    // 3
+BM4.from('ω^2 + ω').log(b).toCNF()       // 1
+BM4.from('ω^2 + ω + 1').log(b).toCNF()   // 2
+BM4.from('ω^ω').log(b).toCNF()           // ω
+```
+
+因为 (ω + 1)² = ω² + ω + 1，去掉末尾的 1 就会落在前一个区间。对数直接比较 BM4 主项、系数和必要的尾项，无须转为 CNF 文本或 OCF，也无须完整展开候选幂。仍受下文的矩阵预算限制。[在 Playground 中试用](https://hydrogenated233.github.io/bms-ordinal/playground.html#log)
 
 ## 基本列
 
@@ -157,7 +173,7 @@ npm pack
 
 `npm test` 会构建三种入口并运行离线测试。`npm run verify` 会下载指定提交的网页，核对 SHA-256 后对照 16,721 组标准化输入、50,163 次基本列展开及 23,466 个标准主项的 ω 乘方和首项指数。已有该版本的网页时，可离线运行 `npm run verify -- /path/to/index.html`。
 
-`npm run verify:ocf` 默认读取仓库里的 `ref/EBO-Translator.html`，也可用 `npm run verify:ocf -- "路径/EBO-Translator.html"` 指定同一版本的本地副本。脚本校验文件哈希后，枚举 0 至 9 个 ψ 节点的 15,891 个可数标准式，逐个核对 BOCF、MOCF 和 BM4。对至多 5 个节点的项，还会核对 16,428 次序数加法、乘法和乘方。
+`npm run verify:ocf` 默认读取仓库里的 `ref/EBO-Translator.html`，也可用 `npm run verify:ocf -- "路径/EBO-Translator.html"` 指定同一版本的本地副本。脚本校验文件哈希后，枚举 0 至 9 个 ψ 节点的 15,891 个可数标准式，逐个核对 BOCF、MOCF 和 BM4。对至多 5 个节点的项，还会核对 16,428 次序数加法、乘法和乘方，再用其中 5,328 个底数大于 1 的幂检验 `b.pow(q).log(b).eq(q)`。
 
 ## 本地文档与 Playground
 

@@ -987,6 +987,25 @@ var BM4 = (() => {
     return BigInt(value);
   }
   __name(nat2, "nat");
+  function integerLog(value, base) {
+    if (value < base) return 0n;
+    if (base === 2n) return BigInt(value.toString(2).length - 1);
+    const powers = [base];
+    for (let p = base; p <= value / p; ) {
+      p *= p;
+      powers.push(p);
+    }
+    let result = 0n;
+    for (let i = powers.length - 1; i >= 0; i--) {
+      result *= 2n;
+      if (powers[i] <= value) {
+        value /= powers[i];
+        result++;
+      }
+    }
+    return result;
+  }
+  __name(integerLog, "integerLog");
   function pad(c, height) {
     return c.concat(Array(height - c.length).fill(0));
   }
@@ -1256,6 +1275,103 @@ var BM4 = (() => {
       if (this.isZero()) throw new RangeError("Zero has no leading exponent");
       return _BM4.#exponent(this.#terms[0].base);
     }
+    // Solve prefix + x = this for prefix < this. A smaller unmatched
+    // term of prefix is absorbed by the remaining suffix of this.
+    #removePrefix(prefix) {
+      let i = 0;
+      for (const term of prefix.#terms) {
+        const { base, count } = this.#terms[i];
+        if (compareBase(base, term.base) !== 0) break;
+        if (count !== term.count) {
+          const rest = this.#terms.slice(i);
+          rest[0] = { base, count: count - term.count };
+          return _BM4.#make(rest);
+        }
+        i++;
+      }
+      return i ? _BM4.#make(this.#terms.slice(i)) : this;
+    }
+    // Largest q with divisor·q <= this, for the two leading exponents.
+    #divideDegree(divisor) {
+      const head = divisor.#terms[0];
+      const shift = divisor.logOmega();
+      const terms = [];
+      for (const term of this.#terms) {
+        if (compareBase(term.base, head.base) <= 0) break;
+        if (shift.isZero()) {
+          terms.push(term);
+        } else {
+          const exponent = _BM4.#exponent(term.base);
+          const beta = exponent.#removePrefix(shift);
+          terms.push(beta === exponent ? term : { base: _BM4.#powerBase(beta), count: term.count });
+        }
+      }
+      const i = terms.length;
+      const next2 = this.#terms[i];
+      let exact = !next2;
+      let n = 0n;
+      if (next2 && compareBase(next2.base, head.base) === 0) {
+        n = next2.count / head.count;
+        if (next2.count % head.count === 0n) {
+          const tail = _BM4.#make(this.#terms.slice(i + 1));
+          const order = tail.cmp(_BM4.#make(divisor.#terms.slice(1)));
+          if (order < 0) n--;
+          exact = order === 0;
+        }
+      }
+      return { limit: _BM4.#make(terms), n, exact };
+    }
+    // Compare this with b^(λ+n) only when the degrees tie and n > 0.
+    // Here degree = d·λ + d·n, where d = log_ω b and λ is zero or a limit.
+    // The last d·n has exactly as many terms as d. Read the power lazily:
+    // even (ω+1)^n can have far more columns than the input ω^n.
+    #belowSuccessorPower(b, degree, d, n) {
+      const prefix = _BM4.#make(degree.#terms.slice(0, -d.#terms.length));
+      let i = 0;
+      const compareNext = /* @__PURE__ */ __name((exponent, count) => {
+        const actual = this.#terms[i++];
+        if (!actual) return -1;
+        const order = i === 1 ? 0 : _BM4.#exponent(actual.base).cmp(exponent);
+        return order || (actual.count === count ? 0 : actual.count < count ? -1 : 1);
+      }, "compareNext");
+      let copies = 1n;
+      while (n > 0n) {
+        n--;
+        const shift = prefix.add(d.mul(n));
+        for (const term of b.#terms) {
+          if (term.base.length === 1) break;
+          const exponent = term === b.#terms[0] ? d : _BM4.#exponent(term.base);
+          const order = compareNext(shift.add(exponent), term.count * copies);
+          if (order) return order < 0;
+          copies = 1n;
+        }
+        if (!b.isSuccessor()) return false;
+        copies = b.#terms.at(-1).count;
+      }
+      return compareNext(prefix, copies) < 0;
+    }
+    /** Largest ordinal q such that base^q <= this. Requires this > 0 and base > 1. */
+    log(base) {
+      if (this.isZero()) throw new RangeError("Logarithm of zero");
+      const b = _BM4.from(base);
+      if (b.lte(1)) throw new RangeError("Logarithm base must be greater than one");
+      const order = this.cmp(b);
+      if (order < 0) return _BM4.ZERO;
+      if (order === 0) return _BM4.ONE;
+      const degree = this.logOmega();
+      if (b.eq(_BM4.OMEGA)) return degree;
+      if (b.isFinite()) {
+        const n2 = integerLog(this.#terms[0].count, b.toBigInt());
+        return _BM4.OMEGA.mul(degree).add(n2);
+      }
+      const d = b.logOmega();
+      const { limit, n, exact } = degree.#divideDegree(d);
+      const overshoot = exact && n > 0n && this.#belowSuccessorPower(b, degree, d, n);
+      return limit.add(overshoot ? n - 1n : n);
+    }
+    static log(a, base) {
+      return _BM4.from(a).log(base);
+    }
     // Prepend a root and raise only the first depth row. A successor
     // exponent repeats the previous power, and limit expansions commute
     // with this lift. Higher rows can make the lifted table nonstandard.
@@ -1284,7 +1400,12 @@ var BM4 = (() => {
           terms.push({ base: head.base, count: head.count * count });
           return _BM4.#make(terms.concat(this.#terms.slice(1)));
         }
-        const product = degree.isZero() ? base : _BM4.#powerBase(degree.add(_BM4.#exponent(base)));
+        let product = base;
+        if (!degree.isZero()) {
+          const exponent = _BM4.#exponent(base);
+          const shifted = degree.add(exponent);
+          if (!shifted.eq(exponent)) product = _BM4.#powerBase(shifted);
+        }
         columns += product.length;
         checkSize(columns, height);
         terms.push({ base: product, count });
